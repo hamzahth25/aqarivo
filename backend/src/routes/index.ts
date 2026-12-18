@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { pool } from "../config/database";
+import adminRoutes from "./admin-routes";
 
 const router = Router();
+
+router.use("/admin", adminRoutes);
 
 router.get("/health", async (_req, res) => {
     try {

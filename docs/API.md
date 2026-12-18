@@ -1,0 +1,55 @@
+# AQARIVO API
+
+Base URL: `/api/v1`. JSON only. Success: `{ "success": true, "data": ..., "meta"?: ... }`.
+Error: `{ "success": false, "message": "...", "code"?: "...", "errors"?: [{ "field", "message" }] }`.
+
+## Authentication (stand-in until the Auth module lands)
+
+Send `Authorization: Bearer <JWT>` (or the `token` cookie). The JWT is signed with `JWT_SECRET` (HS256) and carries the user id in `sub`.
+The user is re-read from the database on every request, so a suspension takes effect immediately.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` / `INVALID_TOKEN` | No token, or token invalid/expired |
+| 403 | `ACCOUNT_SUSPENDED` | The account is suspended |
+| 403 | `FORBIDDEN` | Signed in but not an admin |
+
+## Admin: users and listing moderation (AQR-54)
+
+All routes below require an **admin**.
+
+### `GET /admin/users`
+Query: `page` (1+), `limit` (1-100, default 20), `role` (`customer|owner|admin`), `status` (`active|suspended`), `q` (name or email).
+Returns `data` (users, never the password hash) and `meta: { page, limit, total }`.
+
+### `PATCH /admin/users/:id/status`
+Body: `{ "status": "active" | "suspended" }`.
+- 400 `SELF_ACTION`: you cannot change your own status.
+- 403 `ADMIN_PROTECTED`: admin accounts cannot be suspended here.
+- 404 `NOT_FOUND`, 409 `NO_CHANGE` (already in that status).
+
+### `GET /admin/properties`
+Query: `status` (`draft|pending|approved|rejected|archived`, default `pending`, oldest first), `verified` (`true|false`), `q` (title), `page`, `limit`.
+
+### `GET /admin/properties/:id`
+One listing with owner, city/country, images and amenities. 404 `NOT_FOUND`.
+
+### `PATCH /admin/properties/:id/moderation`
+Body: `{ "action": "approve" | "reject" | "verify" | "unverify" | "archive", "note"?: string (max 1000) }`.
+
+| Action | Allowed when | Effect |
+|---|---|---|
+| `approve` | `pending` | status `approved`; saves reviewer, time, note |
+| `reject` | `pending` | status `rejected`; **note required**; clears badge and promotion |
+| `archive` | any except `archived` | status `archived`; **note required**; clears badge and promotion |
+| `verify` | `approved`, not yet verified | sets `verified_by` / `verified_at` |
+| `unverify` | verified | clears the badge |
+
+Errors: 400 `NOTE_REQUIRED`, 409 `INVALID_TRANSITION` / `ALREADY_VERIFIED` / `NOT_VERIFIED`, 404 `NOT_FOUND`.
+The owner receives a `property_review` notification (approve, reject, archive, verify) in the same transaction.
+The row is locked while it changes, so two admins acting at once cannot both succeed.
+
+## Running the tests
+
+`npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
+create it with `CREATE DATABASE aqarivo_test;` then run `database/migrations/001_initial_schema.sql` and `database/seeds/001_reference_data.sql` on it.
