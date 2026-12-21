@@ -1,0 +1,61 @@
+import { useState } from "react";
+
+import DashboardLayout, { Notice } from "../components/layout/DashboardLayout";
+import { formatMoney } from "../services/admin-service";
+import { calculateMortgage, validateMortgage } from "../utils/mortgageCalculator";
+
+const FIELDS = [
+    ["price", "Property price"], ["downPayment", "Down payment"],
+    ["annualRatePercent", "Interest rate (% per year)"], ["years", "Term (years)"],
+] as const;
+
+export default function MortgageCalculator() {
+    const [values, setValues] = useState({ price: "250000", downPayment: "50000", annualRatePercent: "6", years: "20" });
+    const [currency, setCurrency] = useState("USD");
+
+    // An empty box must count as invalid, not as zero.
+    const toNumber = (v: string) => (v.trim() === "" ? NaN : Number(v));
+    const input = {
+        price: toNumber(values.price), downPayment: toNumber(values.downPayment),
+        annualRatePercent: toNumber(values.annualRatePercent), years: toNumber(values.years),
+    };
+    const errors = validateMortgage(input);
+    const result = errors.length ? null : calculateMortgage(input);
+
+    return (
+        <DashboardLayout role="customer" title="Mortgage Calculator" subtitle="Estimate your monthly repayment.">
+            <div className="grid gap-5 lg:grid-cols-2">
+                <form className="space-y-3 rounded border border-line p-5" onSubmit={(e) => e.preventDefault()}>
+                    <label className="block text-sm font-medium">
+                        Currency
+                        <select className="field mt-1" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                            {["USD", "AED", "SAR", "QAR", "JOD", "EGP", "KWD", "BHD", "OMR", "TRY", "LBP", "IQD", "ILS"].map((c) => <option key={c}>{c}</option>)}
+                        </select>
+                    </label>
+                    {FIELDS.map(([name, label]) => (
+                        <label key={name} className="block text-sm font-medium">
+                            {label}
+                            <input type="number" inputMode="decimal" min="0" step="any" className="field mt-1" value={values[name]}
+                                onChange={(e) => setValues({ ...values, [name]: e.target.value })} />
+                        </label>
+                    ))}
+                </form>
+                <section aria-live="polite" className="rounded border border-line p-5">
+                    {errors.map((error) => <Notice key={error} tone="error">{error}</Notice>)}
+                    {result && (
+                        <>
+                            <p className="text-sm text-muted">Estimated monthly payment</p>
+                            <p className="font-serif text-4xl font-bold">{formatMoney(result.monthlyPayment, currency)}</p>
+                            <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+                                <div className="flex justify-between"><dt>Loan amount</dt><dd className="font-semibold">{formatMoney(result.loanAmount, currency)}</dd></div>
+                                <div className="flex justify-between"><dt>Total interest</dt><dd className="font-semibold">{formatMoney(result.totalInterest, currency)}</dd></div>
+                                <div className="flex justify-between"><dt>Total repaid</dt><dd className="font-semibold">{formatMoney(result.totalPaid, currency)}</dd></div>
+                            </dl>
+                        </>
+                    )}
+                    <p className="mt-4 text-xs text-muted">This is an estimate for information only, not a loan offer. Fees, insurance and taxes are not included.</p>
+                </section>
+            </div>
+        </DashboardLayout>
+    );
+}
