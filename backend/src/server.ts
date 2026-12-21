@@ -12,6 +12,19 @@ server.listen(env.PORT, () => {
     );
 });
 
+server.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code === "EADDRINUSE") {
+        console.error(
+            `Port ${env.PORT} is already in use. Stop the existing server or set PORT to a free port.`
+        );
+        process.exitCode = 1;
+        return;
+    }
+
+    console.error("Failed to start AQARIVO API:", error);
+    process.exitCode = 1;
+});
+
 function shutdown() {
     server.close(async () => {
         try {

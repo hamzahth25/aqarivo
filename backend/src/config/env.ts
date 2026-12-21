@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import { z } from "zod";
 
@@ -18,6 +19,10 @@ const envSchema = z.object({
     POSTGRES_PASSWORD: z.string().min(1),
 
     JWT_SECRET: z.string().min(32),
+    // Secret used to protect CSRF tokens
+    CSRF_SECRET: z.string().min(32),
+
+    JWT_EXPIRES_IN: z.string().default("15m"),
 });
 
 const result = envSchema.safeParse(process.env);

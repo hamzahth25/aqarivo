@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { pool } from "../config/database";
+import authRoutes from "./auth-routes";
 
 const router = Router();
+
+
+
+router.use("/auth", authRoutes);
 
 router.get("/health", async (_req, res) => {
     try {
@@ -14,7 +19,8 @@ router.get("/health", async (_req, res) => {
                 database: "connected",
             },
         });
-    } catch {
+    } catch (error) {
+        console.error("Database health check failed:", error);
         res.status(503).json({
             success: false,
             message: "Database is unavailable",
