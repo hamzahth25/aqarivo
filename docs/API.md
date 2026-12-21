@@ -49,6 +49,24 @@ Errors: 400 `NOTE_REQUIRED`, 409 `INVALID_TRANSITION` / `ALREADY_VERIFIED` / `NO
 The owner receives a `property_review` notification (approve, reject, archive, verify) in the same transaction.
 The row is locked while it changes, so two admins acting at once cannot both succeed.
 
+## Property reports (AQR-55)
+
+### `POST /reports` (any signed-in user)
+Body: `{ "propertyId": 1, "reason": "...", "details"?: "max 1000" }`.
+`reason` is one of: `Misleading information`, `Fake or duplicate listing`, `Wrong price`, `Property not available`, `Inappropriate content`.
+Returns 201 with the report (no owner or other users' data).
+- 400 `OWN_LISTING`; 404 `NOT_FOUND` (missing, not approved, or owner suspended)
+- 409 `ALREADY_REPORTED`: one open report per user and listing
+- 429 `RATE_LIMITED`: 10 per 15 minutes per account
+
+### `GET /admin/reports` (admin)
+Query: `status` (`pending|reviewing|resolved|dismissed`), `page`, `limit`. Open reports first, oldest first.
+
+### `PATCH /admin/reports/:id` (admin)
+Body: `{ "status": "reviewing" | "resolved" | "dismissed", "note"?: "max 1000" }`.
+A note is required to resolve or dismiss (400 `NOTE_REQUIRED`). Closed reports cannot change (409 `INVALID_TRANSITION`).
+Resolving a report does not change the listing; use the moderation endpoint to archive it.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
