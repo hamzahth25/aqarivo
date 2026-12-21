@@ -1,13 +1,16 @@
 import { useState } from "react";
 
 import DashboardLayout, { Notice } from "../components/layout/DashboardLayout";
-import { formatMoney } from "../services/admin-service";
 import { calculateMortgage, validateMortgage } from "../utils/mortgageCalculator";
 
 const FIELDS = [
     ["price", "Property price"], ["downPayment", "Down payment"],
     ["annualRatePercent", "Interest rate (% per year)"], ["years", "Term (years)"],
 ] as const;
+
+/** Shows the currency code and that currency's own decimals (e.g. 3 for KWD). */
+const money = (amount: number, currency: string) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
 
 export default function MortgageCalculator() {
     const [values, setValues] = useState({ price: "250000", downPayment: "50000", annualRatePercent: "6", years: "20" });
@@ -45,15 +48,15 @@ export default function MortgageCalculator() {
                     {result && (
                         <>
                             <p className="text-sm text-muted">Estimated monthly payment</p>
-                            <p className="font-serif text-4xl font-bold">{formatMoney(result.monthlyPayment, currency)}</p>
+                            <p className="font-serif text-4xl font-bold">{money(result.monthlyPayment, currency)}</p>
                             <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
-                                <div className="flex justify-between"><dt>Loan amount</dt><dd className="font-semibold">{formatMoney(result.loanAmount, currency)}</dd></div>
-                                <div className="flex justify-between"><dt>Total interest</dt><dd className="font-semibold">{formatMoney(result.totalInterest, currency)}</dd></div>
-                                <div className="flex justify-between"><dt>Total repaid</dt><dd className="font-semibold">{formatMoney(result.totalPaid, currency)}</dd></div>
+                                <div className="flex justify-between"><dt>Loan amount</dt><dd className="font-semibold">{money(result.loanAmount, currency)}</dd></div>
+                                <div className="flex justify-between"><dt>Total interest</dt><dd className="font-semibold">{money(result.totalInterest, currency)}</dd></div>
+                                <div className="flex justify-between"><dt>Total repaid</dt><dd className="font-semibold">{money(result.totalPaid, currency)}</dd></div>
                             </dl>
                         </>
                     )}
-                    <p className="mt-4 text-xs text-muted">This is an estimate for information only, not a loan offer. Fees, insurance and taxes are not included.</p>
+                    <p className="mt-4 text-xs text-muted">This is an estimate for information only, not a loan offer. Assumes a fixed rate and equal monthly payments. Fees, insurance and taxes are not included.</p>
                 </section>
             </div>
         </DashboardLayout>
