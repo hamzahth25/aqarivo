@@ -1,9 +1,12 @@
 import { Router } from "express";
 import { pool } from "../config/database";
 import adminRoutes from "./admin-routes";
+import { adminReportRoutes, reportRoutes } from "./reports.routes";
 
 const router = Router();
 
+router.use("/reports", reportRoutes);
+router.use("/admin/reports", adminReportRoutes);
 router.use("/admin", adminRoutes);
 
 router.get("/health", async (_req, res) => {
