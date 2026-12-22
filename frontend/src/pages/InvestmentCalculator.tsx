@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import DashboardLayout, { Notice } from "../components/layout/DashboardLayout";
-import { formatMoney } from "../services/admin-service";
-import { calculateInvestment, validateInvestment } from "../utils/investmentCalculator";
+import {
+    calculateInvestment, compareScenarios, validateInvestment, type InvestmentResult,
+} from "../utils/investmentCalculator";
 
 const FIELDS = [
     ["purchasePrice", "Purchase price"], ["upfrontCosts", "Upfront costs (fees, repairs)"],
@@ -11,16 +12,34 @@ const FIELDS = [
 
 type Values = Record<(typeof FIELDS)[number][0], string>;
 
-function Scenario({ name, currency, initial }: { name: string; currency: string; initial: Values }) {
+const money = (amount: number, currency: string) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
+
+const FORMULAS = [
+    ["Gross yield", "annual rent ÷ purchase price × 100"],
+    ["Net yield", "(annual rent − annual expenses) ÷ purchase price × 100"],
+    ["ROI", "(annual rent − annual expenses) ÷ (purchase price + upfront costs) × 100"],
+    ["Payback period", "(purchase price + upfront costs) ÷ net annual income"],
+] as const;
+
+// Empty boxes count as invalid, not as zero.
+const toNumber = (v: string) => (v.trim() === "" ? NaN : Number(v));
+
+function useScenario(initial: Values) {
     const [values, setValues] = useState(initial);
-    const toNumber = (v: string) => (v.trim() === "" ? NaN : Number(v));
     const input = {
         purchasePrice: toNumber(values.purchasePrice), upfrontCosts: toNumber(values.upfrontCosts),
         monthlyRent: toNumber(values.monthlyRent), annualExpenses: toNumber(values.annualExpenses),
     };
     const errors = validateInvestment(input);
-    const r = errors.length ? null : calculateInvestment(input);
+    const result = errors.length ? null : calculateInvestment(input);
+    return { values, setValues, errors, result };
+}
 
+type ScenarioState = ReturnType<typeof useScenario>;
+
+function Scenario({ name, currency, state }: { name: string; currency: string; state: ScenarioState }) {
+    const { values, setValues, errors, result: r } = state;
     return (
         <section className="rounded border border-line p-5" aria-label={name}>
             <h2 className="mb-3 font-serif text-xl font-bold">{name}</h2>
@@ -38,10 +57,10 @@ function Scenario({ name, currency, initial }: { name: string; currency: string;
                 {r && (
                     <dl className="space-y-2 border-t border-line pt-4 text-sm">
                         {[
-                            ["Gross yield (annual rent ÷ price)", `${r.grossYieldPercent.toFixed(2)}%`],
-                            ["Net yield (net income ÷ price)", `${r.netYieldPercent.toFixed(2)}%`],
-                            ["ROI (net income ÷ total invested)", `${r.roiPercent.toFixed(2)}%`],
-                            ["Net annual income", formatMoney(r.netAnnualIncome, currency)],
+                            ["Gross yield", `${r.grossYieldPercent.toFixed(2)}%`],
+                            ["Net yield", `${r.netYieldPercent.toFixed(2)}%`],
+                            ["ROI", `${r.roiPercent.toFixed(2)}%`],
+                            ["Net annual income", money(r.netAnnualIncome, currency)],
                             ["Payback period", r.paybackYears === null ? "Never at these numbers" : `${r.paybackYears.toFixed(1)} years`],
                         ].map(([label, value]) => (
                             <div key={label} className="flex justify-between gap-3"><dt>{label}</dt><dd className="font-semibold">{value}</dd></div>
@@ -53,8 +72,28 @@ function Scenario({ name, currency, initial }: { name: string; currency: string;
     );
 }
 
+function Comparison({ a, b }: { a: InvestmentResult | null; b: InvestmentResult | null }) {
+    if (!a || !b) return <Notice tone="info">Fix the inputs above to see the comparison.</Notice>;
+    const line = (metric: "netYieldPercent" | "roiPercent", label: string) => {
+        const winner = compareScenarios(a, b, metric);
+        const text = winner === "tie" ? "Both scenarios are equal" : `Scenario ${winner} is higher`;
+        return <li key={metric}>{label}: {text} (A {a[metric].toFixed(2)}% vs B {b[metric].toFixed(2)}%).</li>;
+    };
+    return (
+        <section className="mt-5 rounded border border-line p-5" aria-label="Comparison">
+            <h2 className="mb-2 font-serif text-xl font-bold">Comparison</h2>
+            <ul className="list-disc space-y-1 ps-5 text-sm">
+                {line("netYieldPercent", "Net yield")}
+                {line("roiPercent", "ROI")}
+            </ul>
+        </section>
+    );
+}
+
 export default function InvestmentCalculator() {
     const [currency, setCurrency] = useState("USD");
+    const a = useScenario({ purchasePrice: "200000", upfrontCosts: "10000", monthlyRent: "1200", annualExpenses: "2400" });
+    const b = useScenario({ purchasePrice: "350000", upfrontCosts: "20000", monthlyRent: "2300", annualExpenses: "5000" });
 
     return (
         <DashboardLayout role="customer" title="Investment Calculator" subtitle="Estimate rental yield and compare two scenarios.">
@@ -64,10 +103,18 @@ export default function InvestmentCalculator() {
                     {["USD", "AED", "SAR", "QAR", "JOD", "EGP"].map((c) => <option key={c}>{c}</option>)}
                 </select>
             </label>
+            <p className="mb-4 text-xs text-muted">Both scenarios use the same currency, so the comparison is like for like.</p>
             <div className="grid gap-5 xl:grid-cols-2">
-                <Scenario name="Scenario A" currency={currency} initial={{ purchasePrice: "200000", upfrontCosts: "10000", monthlyRent: "1200", annualExpenses: "2400" }} />
-                <Scenario name="Scenario B" currency={currency} initial={{ purchasePrice: "350000", upfrontCosts: "20000", monthlyRent: "2300", annualExpenses: "5000" }} />
+                <Scenario name="Scenario A" currency={currency} state={a} />
+                <Scenario name="Scenario B" currency={currency} state={b} />
             </div>
+            <Comparison a={a.result} b={b.result} />
+            <section className="mt-5 rounded border border-line p-5" aria-label="How it is calculated">
+                <h2 className="mb-2 font-serif text-xl font-bold">How it is calculated</h2>
+                <ul className="space-y-1 text-sm">
+                    {FORMULAS.map(([label, formula]) => <li key={label}><strong>{label}</strong> = {formula}</li>)}
+                </ul>
+            </section>
             <p className="mt-4 text-xs text-muted">Assumes full occupancy and fixed rent and expenses. Excludes financing, taxes and price changes. These are estimates, not guarantees or financial advice.</p>
         </DashboardLayout>
     );
