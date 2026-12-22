@@ -5,12 +5,25 @@ export interface InvestmentInput {
     annualExpenses: number;
 }
 
-export function validateInvestment({ purchasePrice, upfrontCosts, monthlyRent, annualExpenses }: InvestmentInput): string[] {
+/** Upper bound for any money input; keeps results finite and meaningful. */
+export const MAX_AMOUNT = 1e12;
+
+const FIELD_LABELS: [keyof InvestmentInput, string][] = [
+    ["upfrontCosts", "Upfront costs"],
+    ["monthlyRent", "Monthly rent"],
+    ["annualExpenses", "Annual expenses"],
+];
+
+export function validateInvestment(input: InvestmentInput): string[] {
     const errors: string[] = [];
-    if (!(purchasePrice > 0)) errors.push("Purchase price must be greater than 0.");
-    if (!(upfrontCosts >= 0)) errors.push("Upfront costs cannot be negative or empty.");
-    if (!(monthlyRent >= 0)) errors.push("Monthly rent cannot be negative or empty.");
-    if (!(annualExpenses >= 0)) errors.push("Annual expenses cannot be negative or empty.");
+    const { purchasePrice } = input;
+    if (!Number.isFinite(purchasePrice) || purchasePrice <= 0) errors.push("Purchase price must be greater than 0.");
+    else if (purchasePrice > MAX_AMOUNT) errors.push("Purchase price is too large.");
+    for (const [key, label] of FIELD_LABELS) {
+        const value = input[key];
+        if (!Number.isFinite(value) || value < 0) errors.push(`${label} cannot be negative or empty.`);
+        else if (value > MAX_AMOUNT) errors.push(`${label} is too large.`);
+    }
     return errors;
 }
 
@@ -28,4 +41,12 @@ export function calculateInvestment(input: InvestmentInput) {
         /** null when the property never pays itself back. */
         paybackYears: netAnnualIncome > 0 ? totalInvested / netAnnualIncome : null,
     };
+}
+
+export type InvestmentResult = ReturnType<typeof calculateInvestment>;
+
+/** Which scenario has the higher metric; "tie" when equal at 2 decimals. */
+export function compareScenarios(a: InvestmentResult, b: InvestmentResult, metric: "netYieldPercent" | "roiPercent"): "A" | "B" | "tie" {
+    const x = Math.round(a[metric] * 100), y = Math.round(b[metric] * 100);
+    return x === y ? "tie" : x > y ? "A" : "B";
 }
