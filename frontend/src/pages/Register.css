@@ -1,0 +1,44 @@
+
+/* Reuse the shared authentication design */
+@import "./Login.css";
+
+/* Registration form adjustments */
+.auth-form-section {
+    padding-top: 35px;
+    padding-bottom: 35px;
+}
+
+.auth-heading {
+    margin-bottom: 25px;
+}
+
+.auth-form {
+    gap: 18px;
+}
+
+/* Account type select */
+.auth-select {
+    width: 100%;
+    min-height: 54px;
+    padding: 0 14px;
+    border: 1px solid #e5e8e4;
+    border-radius: 8px;
+    outline: none;
+    background: #ffffff;
+    color: #343b36;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-select:focus {
+    border-color: #1f3b35;
+    box-shadow: 0 0 0 3px rgba(31, 59, 53, 0.08);
+}
+
+@media (max-width: 650px) {
+    .auth-form-section {
+        padding-top: 35px;
+        padding-bottom: 35px;
+    }
+}
