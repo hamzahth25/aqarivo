@@ -67,6 +67,28 @@ Body: `{ "status": "reviewing" | "resolved" | "dismissed", "note"?: "max 1000" }
 A note is required to resolve or dismiss (400 `NOTE_REQUIRED`). Closed reports cannot change (409 `INVALID_TRANSITION`).
 Resolving a report does not change the listing; use the moderation endpoint to archive it.
 
+## Reference data (AQR-56)
+
+Countries, cities, property types and amenities. Everything is bilingual (`nameEn`, `nameAr`; the Arabic name must contain Arabic letters).
+
+### Public reads (no sign-in)
+`GET /countries`, `GET /cities?countryId=`, `GET /property-types`, `GET /amenities`. Sorted by English name.
+
+### Admin management
+Each of `countries`, `cities`, `property-types`, `amenities` has, under `/admin/<name>`:
+`GET` (adds `usage_count`), `POST`, `PATCH /:id`, `DELETE /:id` (204). All require the admin role.
+
+| Resource | Create / update body |
+|---|---|
+| countries | `code` (2 letters), `nameEn`, `nameAr`, `currency` (3 letters). Codes are upper-cased. |
+| cities | create: `countryId`, `nameEn`, `nameAr`. Update: names only; a city cannot change country. |
+| property-types, amenities | `nameEn`, `nameAr`, `slug` (optional; built from the English name; lowercase, digits, single dashes) |
+
+Errors: 400 validation, 400 `UNKNOWN_COUNTRY`, 404 `NOT_FOUND`,
+409 `DUPLICATE` (same code/slug, or the same English name ignoring case, in the same country for cities),
+409 `IN_USE` (deleting a country that has cities, or a city, property type or amenity that properties use).
+`usage_count` is the number of dependent rows (cities for a country, properties otherwise); the screen disables Delete when it is above 0.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:

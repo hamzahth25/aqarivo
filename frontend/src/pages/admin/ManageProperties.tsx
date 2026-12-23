@@ -6,8 +6,8 @@ import EmptyState from "../../components/common/EmptyState";
 import Loading from "../../components/common/Loading";
 import DashboardLayout, { DataTable, Notice, StatusBadge } from "../../components/layout/DashboardLayout";
 import {
-    formatDate, formatMoney, getProperty, listProperties, moderateProperty,
-    type AdminProperty, type ModerationAction, type PropertyStatus,
+    deleteReference, formatDate, formatMoney, getProperty, listProperties, listReference, moderateProperty, saveReference,
+    type AdminProperty, type ModerationAction, type PropertyStatus, type ReferenceKind, type ReferenceRow,
 } from "../../services/admin-service";
 import { errorMessage, useRequest } from "../../services/api";
 
@@ -146,51 +146,161 @@ function Moderation() {
     );
 }
 
-/** AQR-56 screen design. Sample rows until the metadata API exists. */
-const REFERENCE = {
-    Countries: { extra: "Code / currency", rows: [["Lebanon", "لبنان", "LB · LBP"], ["United Arab Emirates", "الإمارات العربية المتحدة", "AE · AED"]] },
-    Cities: { extra: "Country", rows: [["Beirut", "بيروت", "Lebanon"], ["Dubai", "دبي", "United Arab Emirates"]] },
-    "Property types": { extra: "Slug", rows: [["Apartment", "شقة", "apartment"], ["Villa", "فيلا", "villa"]] },
-    Amenities: { extra: "Slug", rows: [["Parking", "موقف سيارات", "parking"], ["Swimming pool", "مسبح", "pool"]] },
+interface Field { name: string; label: string; rtl?: boolean; optional?: boolean; createOnly?: boolean; hint?: string }
+
+const REFERENCE: Record<ReferenceKind, { title: string; fields: Field[]; columns: string[]; cells: (r: ReferenceRow, countries: Map<number, string>) => string[] }> = {
+    countries: {
+        title: "Countries",
+        fields: [
+            { name: "nameEn", label: "English name" }, { name: "nameAr", label: "Arabic name", rtl: true },
+            { name: "code", label: "Code", hint: "2 letters, e.g. LB" }, { name: "currency", label: "Currency", hint: "3 letters, e.g. LBP" },
+        ],
+        columns: ["English name", "Arabic name", "Code", "Currency", "Cities"],
+        cells: (r) => [r.name_en, r.name_ar, r.code ?? "", r.currency ?? "", String(r.usage_count)],
+    },
+    cities: {
+        title: "Cities",
+        fields: [
+            { name: "countryId", label: "Country", createOnly: true },
+            { name: "nameEn", label: "English name" }, { name: "nameAr", label: "Arabic name", rtl: true },
+        ],
+        columns: ["English name", "Arabic name", "Country", "Properties"],
+        cells: (r, countries) => [r.name_en, r.name_ar, countries.get(r.country_id ?? 0) ?? "", String(r.usage_count)],
+    },
+    "property-types": {
+        title: "Property types",
+        fields: [
+            { name: "nameEn", label: "English name" }, { name: "nameAr", label: "Arabic name", rtl: true },
+            { name: "slug", label: "Slug", optional: true, hint: "Optional; built from the English name" },
+        ],
+        columns: ["English name", "Arabic name", "Slug", "Properties"],
+        cells: (r) => [r.name_en, r.name_ar, r.slug ?? "", String(r.usage_count)],
+    },
+    amenities: {
+        title: "Amenities",
+        fields: [
+            { name: "nameEn", label: "English name" }, { name: "nameAr", label: "Arabic name", rtl: true },
+            { name: "slug", label: "Slug", optional: true, hint: "Optional; built from the English name" },
+        ],
+        columns: ["English name", "Arabic name", "Slug", "Properties"],
+        cells: (r) => [r.name_en, r.name_ar, r.slug ?? "", String(r.usage_count)],
+    },
 };
-type ReferenceKind = keyof typeof REFERENCE;
+
+const KINDS = Object.keys(REFERENCE) as ReferenceKind[];
 
 function ReferenceData() {
-    const [kind, setKind] = useState<ReferenceKind>("Countries");
-    const [tables, setTables] = useState(() => structuredClone(REFERENCE));
-    const [error, setError] = useState("");
-    const { extra, rows } = tables[kind];
+    const [kind, setKind] = useState<ReferenceKind>("countries");
+    const [editing, setEditing] = useState<ReferenceRow | null>(null);
+    const [message, setMessage] = useState("");
+    const [saving, setSaving] = useState(false);
+    const config = REFERENCE[kind];
+    const rows = useRequest(() => listReference(kind), kind);
+    // Cities show and choose a country, so the country list is needed for that tab.
+    const countryRows = useRequest(() => listReference("countries"), `countries-for-${kind}`);
+    const countries = new Map((countryRows.data ?? []).map((c) => [c.id, c.name_en]));
 
-    function add(form: HTMLFormElement) {
-        const data = new FormData(form);
-        const values = ["en", "ar", "extra"].map((name) => String(data.get(name)).trim());
-        if (values.some((v) => !v)) return setError("Fill in every field, in both languages.");
-        if (rows.some((row) => row[0].toLowerCase() === values[0].toLowerCase())) return setError(`"${values[0]}" already exists.`);
-        setTables({ ...tables, [kind]: { extra, rows: [...rows, values] } });
-        setError("");
-        form.reset();
+    function switchKind(next: ReferenceKind) {
+        setKind(next); setEditing(null); setMessage("");
     }
+
+    async function submit(form: HTMLFormElement) {
+        const data = new FormData(form);
+        const body: Record<string, string | number> = {};
+        for (const f of config.fields) {
+            if (editing && f.createOnly) continue;
+            const value = String(data.get(f.name) ?? "").trim();
+            if (value === "" && f.optional) continue;
+            if (value === "") return setMessage(`${f.label} is required.`);
+            body[f.name] = f.name === "countryId" ? Number(value) : value;
+        }
+        setSaving(true);
+        try {
+            await saveReference(kind, body, editing?.id);
+            setMessage("");
+            setEditing(null);
+            form.reset();
+            rows.reload();
+            if (kind === "countries") countryRows.reload();
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function remove(row: ReferenceRow) {
+        if (!window.confirm(`Delete "${row.name_en}"? This cannot be undone.`)) return;
+        try {
+            await deleteReference(kind, row.id);
+            setMessage("");
+            rows.reload();
+            if (kind === "countries") countryRows.reload();
+        } catch (error) {
+            setMessage(errorMessage(error));
+        }
+    }
+
+    const value = (f: Field): string => {
+        if (!editing) return "";
+        const map: Record<string, string | undefined> = {
+            nameEn: editing.name_en, nameAr: editing.name_ar, code: editing.code, currency: editing.currency, slug: editing.slug,
+        };
+        return map[f.name] ?? "";
+    };
 
     return (
         <>
-            <Notice>Sample data: changes are not saved until the metadata API is built (AQR-56).</Notice>
             <div className="mb-4 flex flex-wrap gap-2">
-                {(Object.keys(REFERENCE) as ReferenceKind[]).map((k) => (
-                    <Button key={k} variant={k === kind ? "primary" : "outline"} onClick={() => { setKind(k); setError(""); }}>{k}</Button>
+                {KINDS.map((k) => (
+                    <Button key={k} variant={k === kind ? "primary" : "outline"} onClick={() => switchKind(k)}>{REFERENCE[k].title}</Button>
                 ))}
             </div>
-            <form key={kind} className="mb-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add(e.currentTarget); }}>
-                <label className="text-sm font-medium">English name<input name="en" className="field mt-1" /></label>
-                <label className="text-sm font-medium">Arabic name<input name="ar" dir="rtl" lang="ar" className="field mt-1" /></label>
-                <label className="text-sm font-medium">{extra}<input name="extra" className="field mt-1" /></label>
-                <Button type="submit" variant="primary" className="py-2">Add</Button>
-            </form>
-            {error && <Notice tone="error">{error}</Notice>}
-            <DataTable columns={["English name", "Arabic name", extra]}>
-                {rows.map(([en, ar, more]) => (
-                    <tr key={en}><td className="font-semibold">{en}</td><td dir="rtl" lang="ar">{ar}</td><td>{more}</td></tr>
+            <form key={`${kind}-${editing?.id ?? "new"}`} className="mb-4 flex flex-wrap items-end gap-2"
+                onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }}>
+                {config.fields.filter((f) => !(editing && f.createOnly)).map((f) => (
+                    <label key={f.name} className="text-sm font-medium">
+                        {f.label}
+                        {f.name === "countryId" ? (
+                            <select name={f.name} className="field mt-1" defaultValue="">
+                                <option value="" disabled>Choose…</option>
+                                {[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                            </select>
+                        ) : (
+                            <input name={f.name} defaultValue={value(f)} placeholder={f.hint} className="field mt-1"
+                                {...(f.rtl ? { dir: "rtl", lang: "ar" } : {})} />
+                        )}
+                    </label>
                 ))}
-            </DataTable>
+                <Button type="submit" variant="primary" className="py-2" disabled={saving}>{editing ? "Save" : "Add"}</Button>
+                {editing && <Button type="button" onClick={() => { setEditing(null); setMessage(""); }}>Cancel</Button>}
+            </form>
+            {message && <Notice tone="error">{message}</Notice>}
+            {rows.error && <Notice tone="error">{rows.error}</Notice>}
+            {rows.loading && <Loading />}
+            {!rows.loading && rows.data && rows.data.length === 0 && <EmptyState title={`No ${config.title.toLowerCase()} yet`} />}
+            {!rows.loading && rows.data && rows.data.length > 0 && (
+                <DataTable columns={[...config.columns, "Actions"]}>
+                    {rows.data.map((row) => {
+                        const cells = config.cells(row, countries);
+                        return (
+                            <tr key={row.id}>
+                                {cells.map((cell, i) => (
+                                    <td key={i} className={i === 0 ? "font-semibold" : ""} {...(i === 1 ? { dir: "rtl", lang: "ar" } : {})}>{cell}</td>
+                                ))}
+                                <td>
+                                    <div className="flex gap-2">
+                                        <Button onClick={() => { setEditing(row); setMessage(""); }}>Edit</Button>
+                                        <Button variant="danger" disabled={row.usage_count > 0}
+                                            title={row.usage_count > 0 ? "In use, so it cannot be deleted" : undefined}
+                                            onClick={() => void remove(row)}>Delete</Button>
+                                    </div>
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </DataTable>
+            )}
         </>
     );
 }
