@@ -3,9 +3,10 @@ import { Router } from "express";
 import * as c from "../controllers/locations-controller";
 import { authenticate } from "../middlewares/auth";
 import { requireRole } from "../middlewares/authorize";
+import { csrfProtection } from "../middlewares/csrf-protection";
 
 const router = Router();
-const admin = [authenticate, requireRole("admin")];
+const admin = [authenticate, requireRole("admin"), csrfProtection];
 
 // Public reads: used by search filters and the listing form.
 router.get("/countries", c.publicList.countries);

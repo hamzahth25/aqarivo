@@ -3,9 +3,10 @@ import { Router } from "express";
 import * as c from "../controllers/subscriptionPlans-controller";
 import { authenticate } from "../middlewares/auth";
 import { requireRole } from "../middlewares/authorize";
+import { csrfProtection } from "../middlewares/csrf-protection";
 
 const router = Router();
-const admin = [authenticate, requireRole("admin")];
+const admin = [authenticate, requireRole("admin"), csrfProtection];
 
 // Public: the pricing page.
 router.get("/subscription-plans", c.listPlans);
