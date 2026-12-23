@@ -1,0 +1,8 @@
+/* The WebP copy is much lighter than coast.png. "main" makes this rule
+   stronger than the one in App.css. */
+main .hero::before {
+  background-image: url(/coast.webp);
+}
+.latest + .latest {
+  border-top: 1px solid var(--line);
+}
