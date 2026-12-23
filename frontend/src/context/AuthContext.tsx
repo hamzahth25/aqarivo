@@ -76,6 +76,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const refreshUser = async () => {
+        const operation = ++operationRef.current;
+        try {
+            const currentUser = await getCurrentUser();
+            if (operation === operationRef.current) {
+                setUser(isValidActiveUser(currentUser) ? currentUser : null);
+            }
+        } catch {
+            if (operation === operationRef.current) setUser(null);
+        }
+    };
+
     return (
         <AuthContext.Provider
             value={{
@@ -85,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 login,
                 register,
                 logout,
+                refreshUser,
             }}
         >
             {children}

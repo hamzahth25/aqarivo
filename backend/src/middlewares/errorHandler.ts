@@ -22,6 +22,17 @@ export const errorHandler: ErrorRequestHandler = (
         return;
     }
 
+    if (error?.name === "MulterError") {
+        res.status(400).json({
+            success: false,
+            message: error.code === "LIMIT_FILE_SIZE"
+                ? "Avatar must be 2 MB or smaller"
+                : "Invalid avatar upload",
+            code: "INVALID_AVATAR",
+        });
+        return;
+    }
+
     if (error instanceof ZodError) {
         res.status(400).json({
             success: false,

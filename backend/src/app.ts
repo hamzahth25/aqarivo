@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import path from "node:path";
 
 import { env } from "./config/env";
 import apiRoutes from "./routes";
@@ -21,6 +22,17 @@ app.use(
 );
 
 app.use(cookieParser());
+
+app.use(
+    "/uploads",
+    express.static(path.resolve(__dirname, "../uploads"), {
+        dotfiles: "deny",
+        index: false,
+        setHeaders: (res) => {
+            res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+        },
+    })
+);
 
 // Register raw-body webhooks before the JSON parser.
 

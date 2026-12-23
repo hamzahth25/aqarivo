@@ -9,6 +9,10 @@ export interface AuthUser {
     role: UserRole;
     status: "active" | "suspended";
     created_at?: string;
+    updated_at?: string;
+    phone?: string | null;
+    avatar_url?: string | null;
+    business_name?: string | null;
 }
 
 export interface RegisterInput {
