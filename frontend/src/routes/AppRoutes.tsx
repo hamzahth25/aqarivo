@@ -17,6 +17,7 @@ export default function AppRoutes() {
             <Route path="/admin/users" element={<ManageUsers />} />
             <Route path="/admin/properties" element={<ManageProperties />} />
             <Route path="/admin/reports" element={<Reports />} />
+            <Route path="/admin/subscriptions" element={<Subscriptions admin />} />
             <Route path="/owner/subscription" element={<Subscriptions />} />
             <Route path="/calculators/mortgage" element={<MortgageCalculator />} />
             <Route path="/calculators/investment" element={<InvestmentCalculator />} />

@@ -23,7 +23,7 @@ const NAV: Record<Role, NavItem[]> = {
         { to: "/admin/users", label: "Users", icon: User },
         { to: "/admin/properties", label: "Properties", icon: Building2 },
         { to: "/admin/reports", label: "Reports", icon: BarChart3 },
-        { to: "/owner/subscription", label: "Subscriptions", icon: Layers },
+        { to: "/admin/subscriptions", label: "Subscriptions", icon: Layers },
     ],
     owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, ...calculators],
     customer: calculators,
