@@ -3,9 +3,10 @@
  * pages reuse it; the sidebar follows the role. Uses logical spacing (s/e, start/end)
  * so it mirrors correctly in Arabic (dir="rtl").
  */
-import { BarChart3, Bell, Building2, Calculator, Home, Layers, Menu, TrendingUp, User, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Building2, Calculator, Home, Layers, LogOut, Menu, TrendingUp, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/useAuth";
 
 export type Role = "admin" | "owner" | "customer";
 
@@ -39,10 +40,22 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const { logout, user } = useAuth();
+    const navigate = useNavigate();
 
     useEffect(() => {
         document.title = `${title} — AQARIVO`;
     }, [title]);
+
+    async function handleLogout() {
+        try {
+            await logout();
+        } catch {
+            // Local auth state is cleared by AuthContext even if logout fails.
+        } finally {
+            navigate("/login", { replace: true });
+        }
+    }
 
     return (
         <div className="min-h-screen md:flex">
@@ -77,8 +90,14 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                             <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-white">
                                 <User size={16} aria-hidden="true" />
                             </span>
-                            {ROLE_NAME[role]}
+                            {user?.full_name || ROLE_NAME[role]}
                         </span>
+                        <button type="button" onClick={() => void handleLogout()}
+                            className="flex items-center gap-1 text-muted hover:text-ink"
+                            aria-label="Sign out">
+                            <LogOut size={17} aria-hidden="true" />
+                            <span className="hidden sm:inline">Sign out</span>
+                        </button>
                     </div>
                 </header>
 

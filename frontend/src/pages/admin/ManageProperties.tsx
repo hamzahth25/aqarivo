@@ -9,7 +9,8 @@ import {
     deleteReference, formatDate, formatMoney, getProperty, listProperties, listReference, moderateProperty, saveReference,
     type AdminProperty, type ModerationAction, type PropertyStatus, type ReferenceKind, type ReferenceRow,
 } from "../../services/admin-service";
-import { errorMessage, useRequest } from "../../services/api";
+import { errorMessage } from "../../services/api";
+import { useRequest } from "../../hooks/useRequest";
 
 export function ListingTable({ listings, onView }: { listings: AdminProperty[]; onView: (id: number) => void }) {
     return (

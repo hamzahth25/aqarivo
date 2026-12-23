@@ -5,7 +5,8 @@ import EmptyState from "../../components/common/EmptyState";
 import Loading from "../../components/common/Loading";
 import DashboardLayout, { DataTable, Notice, StatusBadge } from "../../components/layout/DashboardLayout";
 import { formatDate, listUsers, setUserStatus, type AdminUser } from "../../services/admin-service";
-import { errorMessage, useRequest } from "../../services/api";
+import { errorMessage } from "../../services/api";
+import { useRequest } from "../../hooks/useRequest";
 
 export default function ManageUsers() {
     const [filters, setFilters] = useState({ q: "", role: "", status: "" });

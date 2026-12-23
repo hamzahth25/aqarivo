@@ -6,7 +6,7 @@ import EmptyState from "../../components/common/EmptyState";
 import Loading from "../../components/common/Loading";
 import DashboardLayout, { Notice, StatCard } from "../../components/layout/DashboardLayout";
 import { listProperties, listUsers, type PropertyStatus } from "../../services/admin-service";
-import { useRequest } from "../../services/api";
+import { useRequest } from "../../hooks/useRequest";
 import { ListingTable, ReviewDialog } from "./ManageProperties";
 
 const ALL: PropertyStatus[] = ["draft", "pending", "approved", "rejected", "archived"];

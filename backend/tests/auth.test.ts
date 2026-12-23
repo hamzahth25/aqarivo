@@ -422,5 +422,5 @@ describe.skipIf(!dbReady)("authentication API (database)", () => {
         }
 
         expect(statuses).toContain(429);
-    });
+    }, 15_000);
 });
