@@ -1,0 +1,30 @@
+.virtualTour {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 24px;
+}
+.virtualTour h2 {
+  margin-block: 0 16px;
+}
+.virtualTour .row {
+  margin-top: 12px;
+}
+.virtualTour .tourViewer {
+  height: clamp(280px, 38vw, 560px);
+  background-color: var(--navy);
+}
+.tourEmpty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.tourViewer .pnlm-load-button p {
+  color: white;
+}
+/* Pannellum always adds a link for the photo's author, even without one */
+.tourViewer a:empty {
+  display: none;
+}
