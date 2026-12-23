@@ -11,6 +11,7 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../context/useAuth";
+import Profile from "../pages/Profile";
 
 function RootRedirect() {
     const { isAuthenticated, loading, user } = useAuth();
@@ -37,6 +38,10 @@ export default function AppRoutes() {
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+
+            <Route element={<ProtectedRoute />}>
+                <Route path="/profile" element={<Profile />} />
+            </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
                 <Route path="/admin" element={<AdminDashboard />} />

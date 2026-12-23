@@ -25,9 +25,10 @@ const NAV: Record<Role, NavItem[]> = {
         { to: "/admin/properties", label: "Properties", icon: Building2 },
         { to: "/admin/reports", label: "Reports", icon: BarChart3 },
         { to: "/admin/subscriptions", label: "Subscriptions", icon: Layers },
+        { to: "/profile", label: "Profile", icon: User },
     ],
-    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, ...calculators],
-    customer: calculators,
+    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
+    customer: [...calculators, { to: "/profile", label: "Profile", icon: User }],
 };
 
 const ROLE_NAME: Record<Role, string> = { admin: "Admin", owner: "Property Owner", customer: "Guest" };

@@ -149,7 +149,8 @@ export const meController = async (
 
         // Fetch the latest user information from the database
         const result = await pool.query(
-            `SELECT id, full_name, email, role, status, created_at
+            `SELECT id, full_name, email, phone, avatar_url, business_name,
+                    role, status, created_at, updated_at
              FROM users
              WHERE id = $1`,
             [req.user.id]

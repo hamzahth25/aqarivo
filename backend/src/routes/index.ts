@@ -7,6 +7,7 @@ import subscriptionPlanRoutes from "./subscriptionPlans-routes";
 import subscriptionRoutes from "./subscriptions-routes";
 import { adminReportRoutes, reportRoutes } from "./reports.routes";
 import authRoutes from "./auth-routes";
+import profileRoutes from "./profile-routes";
 
 const router = Router();
 
@@ -18,6 +19,7 @@ router.use(propertyTypeRoutes);
 router.use(subscriptionPlanRoutes);
 router.use(subscriptionRoutes);
 router.use("/auth", authRoutes);
+router.use("/profile", profileRoutes);
 router.use("/admin", adminRoutes);
 
 router.get("/health", async (_req, res) => {

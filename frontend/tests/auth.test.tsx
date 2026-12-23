@@ -403,6 +403,7 @@ describe("authentication integration", () => {
                     login: vi.fn(),
                     register: vi.fn(),
                     logout: vi.fn(),
+                    refreshUser: vi.fn(),
                 }}>
                     <Routes>
                         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
