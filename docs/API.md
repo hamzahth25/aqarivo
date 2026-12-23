@@ -89,6 +89,36 @@ Errors: 400 validation, 400 `UNKNOWN_COUNTRY`, 404 `NOT_FOUND`,
 409 `IN_USE` (deleting a country that has cities, or a city, property type or amenity that properties use).
 `usage_count` is the number of dependent rows (cities for a country, properties otherwise); the screen disables Delete when it is above 0.
 
+## Subscription plans and limits (AQR-57)
+
+### `GET /subscription-plans` (public)
+Active plans, cheapest first: `id, code, name_en, name_ar, price (number), currency, duration_days, listing_limit, featured_limit, is_active`.
+
+### Admin: `/admin/subscription-plans`
+- `GET`: every plan, with `subscriber_count` (owners with an active, unexpired subscription).
+- `POST`: `{ code, nameEn, nameAr, price, durationDays, listingLimit, featuredLimit, isActive? }`.
+- `PATCH /:id`: any of `nameEn, nameAr, price, durationDays, listingLimit, featuredLimit, isActive`. The code never changes.
+- No DELETE: switch a plan off with `isActive: false`, because subscriptions refer to it.
+
+Rules: `featuredLimit <= listingLimit` (400 `INVALID_LIMITS`); price has at most 2 decimals; names are bilingual; duplicate code or name ignoring case is 409 `DUPLICATE`.
+The `free` plan cannot be switched off or given a price (400 `FREE_PLAN_LOCKED`).
+Changes affect new purchases only: a subscription keeps the price and limits it was bought with.
+Lowering a limit never removes existing listings; it only blocks new ones.
+
+### `GET /subscriptions/me` (owner)
+`{ plan: {code, name}, subscription_id, ends_at, limits: {listings, featured}, usage: {listings, featured}, remaining: {...} }`.
+An owner with no active subscription gets the `free` plan (`subscription_id` and `ends_at` are null).
+Expired subscriptions are marked `expired` the next time limits are read, so no scheduled job is needed.
+
+### Enforcing limits (for the listings and featured code)
+`backend/src/services/subscriptions-service.ts` exports two checks. Call them **inside your own transaction**, with the same client, just before the change:
+- `assertListingQuota(client, ownerId)`: before a listing becomes `pending` (or is created as pending). Throws 403 `LISTING_LIMIT_REACHED`.
+- `assertFeaturedQuota(client, ownerId, until)`: before setting `featured_until`. Throws 403 `FEATURED_NOT_INCLUDED` / `FEATURED_LIMIT_REACHED`, or 400 `PROMOTION_EXCEEDS_SUBSCRIPTION` when `until` is after the subscription ends.
+
+Both lock the owner's row, so two requests sent at the same moment take turns.
+Listings in status `pending` or `approved` use up the listing limit; drafts, rejected and archived do not.
+A listing uses a featured slot while it is `approved` and `featured_until` is in the future.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
