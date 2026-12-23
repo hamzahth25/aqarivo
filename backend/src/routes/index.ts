@@ -1,12 +1,17 @@
 import { Router } from "express";
 import { pool } from "../config/database";
 import adminRoutes from "./admin-routes";
+import locationRoutes from "./locations-routes";
+import propertyTypeRoutes from "./propertyTypes-routes";
 import { adminReportRoutes, reportRoutes } from "./reports.routes";
 
 const router = Router();
 
 router.use("/reports", reportRoutes);
 router.use("/admin/reports", adminReportRoutes);
+// Reference data (AQR-56) must come before the catch-all admin router.
+router.use(locationRoutes);
+router.use(propertyTypeRoutes);
 router.use("/admin", adminRoutes);
 
 router.get("/health", async (_req, res) => {

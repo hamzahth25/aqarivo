@@ -59,3 +59,34 @@ export const formatMoney = (amount: number | string, currency: string) =>
 
 export const formatDate = (value: string) =>
     new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
+
+/** Reference data (AQR-56): countries, cities, property types and amenities. */
+export type ReferenceKind = "countries" | "cities" | "property-types" | "amenities";
+
+export interface ReferenceRow {
+    id: number;
+    name_en: string;
+    name_ar: string;
+    /** Countries only. */
+    code?: string;
+    currency?: string;
+    /** Cities only. */
+    country_id?: number;
+    /** Property types and amenities. */
+    slug?: string;
+    /** How many records depend on this row; above 0 it cannot be deleted. */
+    usage_count: number;
+}
+
+export async function listReference(kind: ReferenceKind) {
+    return (await api.get<ApiResponse<ReferenceRow[]>>(`/admin/${kind}`)).data.data;
+}
+
+export async function saveReference(kind: ReferenceKind, body: Record<string, string | number>, id?: number) {
+    if (id) await api.patch(`/admin/${kind}/${id}`, body);
+    else await api.post(`/admin/${kind}`, body);
+}
+
+export async function deleteReference(kind: ReferenceKind, id: number) {
+    await api.delete(`/admin/${kind}/${id}`);
+}
