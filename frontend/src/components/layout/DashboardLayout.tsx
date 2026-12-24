@@ -135,6 +135,9 @@ export function StatCard({ icon: Icon, value, label }: { icon: LucideIcon; value
 
 const BADGE: Record<string, string> = {
     pending: "bg-amber-100 text-amber-900",
+    "awaiting payment": "bg-amber-100 text-amber-900",
+    paid: "bg-emerald-100 text-emerald-900",
+    failed: "bg-red-100 text-red-900",
     reviewing: "bg-amber-100 text-amber-900",
     approved: "bg-emerald-100 text-emerald-900",
     active: "bg-emerald-100 text-emerald-900",

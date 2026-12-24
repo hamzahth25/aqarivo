@@ -119,6 +119,37 @@ Both lock the owner's row, so two requests sent at the same moment take turns.
 Listings in status `pending` or `approved` use up the listing limit; drafts, rejected and archived do not.
 A listing uses a featured slot while it is `approved` and `featured_until` is in the future.
 
+## Stripe test-mode payments (AQR-61)
+
+### Setup (test mode only)
+1. Create a free Stripe account and stay in **Test mode**. In Developers, API keys, copy the secret key (`sk_test_...`).
+2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and run `stripe login`.
+3. Forward Stripe's events to your API: `stripe listen --forward-to localhost:5000/api/v1/payments/webhook`. It prints a signing secret (`whsec_...`).
+4. Add both to `backend/.env` (never commit them), then restart the backend:
+   ```
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+A live key (`sk_live_...`) is refused at startup. Without the two values the API still runs; checkout and the webhook answer 503 `PAYMENTS_NOT_CONFIGURED`.
+Test card: `4242 4242 4242 4242`, any future date, any CVC. To see a failure use `4000 0000 0000 0002` (declined).
+
+### `POST /subscriptions/checkout` (owner, CSRF token)
+Body: `{ "planId": 2 }`. Nothing else is accepted: an `amount` or `price` is a 400.
+The server reads the plan (active, price above $0.50), saves a `pending` subscription with the plan's price and limits, creates a Stripe Checkout session for that amount and returns `{ url }`. The browser goes to `url`.
+Errors: 404 `NOT_FOUND` (unknown or inactive plan), 400 `FREE_PLAN`, 400 `PRICE_TOO_LOW`, 502 `PAYMENT_PROVIDER_ERROR` (Stripe failed; the pending subscription is cancelled), 503 `PAYMENTS_NOT_CONFIGURED`, 429 `RATE_LIMITED` (10 per 15 minutes per account).
+Stripe sends the browser back to `/owner/subscription?checkout=success` or `?checkout=cancelled`. The return page is not proof of payment: only the webhook activates a plan.
+
+### `POST /payments/webhook` (Stripe only)
+No sign-in and no CSRF token; the `Stripe-Signature` header is checked against the raw body with `STRIPE_WEBHOOK_SECRET` (400 `INVALID_SIGNATURE` otherwise, including old timestamps). Handled events:
+- `checkout.session.completed` and `checkout.session.async_payment_succeeded` with `payment_status = paid`: the amount and currency Stripe reports must equal what was saved (otherwise the payment is marked `failed`, nothing is activated, and the mismatch is logged). Then, in one transaction with the owner row locked: the owner's current active plan ends, the pending one becomes `active` for `duration_days`, the payment becomes `paid`, and the owner gets a `subscription` notification.
+- `checkout.session.expired` and `checkout.session.async_payment_failed`: a pending payment becomes `failed` and its subscription `cancelled`. A payment that is already paid is never undone.
+- Anything else is acknowledged and ignored.
+Repeated or simultaneous deliveries of the same event are safe: a settled payment is left as it is.
+A new plan starts when it is paid and replaces the current one straight away; unused days of the old plan are not carried over.
+
+### `GET /payments` (owner)
+The signed-in owner's own payments, newest first. Query: `page`, `limit` (max 100). Each row: `id, amount, currency, status (pending|paid|failed|refunded), paid_at, created_at, reference, plan_code, plan_name`. `reference` is Stripe's payment id (or the checkout session id while pending). No card data is ever stored or returned. `meta` has `page, limit, total, total_pages`.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
