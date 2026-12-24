@@ -6,6 +6,7 @@ import ManageUsers from "../pages/admin/ManageUsers";
 import Reports from "../pages/admin/Reports";
 import InvestmentCalculator from "../pages/InvestmentCalculator";
 import MortgageCalculator from "../pages/MortgageCalculator";
+import FeaturedProperties from "../pages/FeaturedProperties";
 import Subscriptions from "../pages/Subscriptions";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
@@ -53,6 +54,7 @@ export default function AppRoutes() {
 
             <Route element={<ProtectedRoute allowedRoles={["owner"]} />}>
                 <Route path="/owner/subscription" element={<Subscriptions />} />
+                <Route path="/owner/featured" element={<FeaturedProperties />} />
             </Route>
 
             <Route path="/calculators/mortgage" element={<MortgageCalculator />} />

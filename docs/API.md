@@ -115,7 +115,7 @@ Expired subscriptions are marked `expired` the next time limits are read, so no 
 - `assertListingQuota(client, ownerId)`: before a listing becomes `pending` (or is created as pending). Throws 403 `LISTING_LIMIT_REACHED`.
 - `assertFeaturedQuota(client, ownerId, until)`: before setting `featured_until`. Throws 403 `FEATURED_NOT_INCLUDED` / `FEATURED_LIMIT_REACHED`, or 400 `PROMOTION_EXCEEDS_SUBSCRIPTION` when `until` is after the subscription ends.
 
-Both lock the owner's row, so two requests sent at the same moment take turns.
+Both lock the owner's row (`FOR NO KEY UPDATE`, so a notification insert for the same owner is not blocked), so two requests sent at the same moment take turns. **Lock order: owner row first, then the property row.** Moderation locks the property row and then inserts a notification, which only needs a key-share lock on the owner, so no deadlock is possible.
 Listings in status `pending` or `approved` use up the listing limit; drafts, rejected and archived do not.
 A listing uses a featured slot while it is `approved` and `featured_until` is in the future.
 
@@ -149,6 +149,27 @@ A new plan starts when it is paid and replaces the current one straight away; un
 
 ### `GET /payments` (owner)
 The signed-in owner's own payments, newest first. Query: `page`, `limit` (max 100). Each row: `id, amount, currency, status (pending|paid|failed|refunded), paid_at, created_at, reference, plan_code, plan_name`. `reference` is Stripe's payment id (or the checkout session id while pending). No card data is ever stored or returned. `meta` has `page, limit, total, total_pages`.
+
+## Featured listings (AQR-62)
+
+Promotion lives in `properties.featured_until`: a listing is featured while that date is in the future. Nothing needs to run to expire it. Every query compares with `now()`, so an ended promotion stops showing and stops using quota by itself.
+
+### `GET /featured-properties` (public, no sign-in)
+What the marketplace shows as promoted right now. Query: `limit` (1-50, default 12). Newest promotions first. `Cache-Control: public, max-age=60`.
+A listing appears only while ALL of these hold: promotion not ended, listing `approved` and `available`, owner `active`, and the owner has an active, unexpired paid subscription with featured placements.
+Each card: `id, title, price, currency, listing_type, rent_period, area_sqm, bedrooms, bathrooms, city_en, city_ar, country_en, country_ar, property_type, property_type_en, property_type_ar, verified, featured_until, cover_url`. No owner details.
+
+### Owner controls (owner role)
+- `GET /featured-properties/mine`: `{ quota: { plan, limit, used, remaining, ends_at, max_days }, listings: [...] }`. Listings are the owner's approved ones with `is_featured` and `featured_until`. `max_days` is the longest promotion allowed now (at most 30, and never past the subscription end; 0 on the free plan).
+- `POST /featured-properties` (CSRF token): `{ "propertyId": 1, "days": 7 }`, `days` 1-30. The end date is set by the server; any other field is a 400. Returns 201 with `{ id, featured_until }`.
+  - 404 `NOT_FOUND`: not your listing, or it does not exist.
+  - 400 `NOT_ELIGIBLE`: not `approved`, or sold/rented.
+  - 409 `ALREADY_FEATURED`.
+  - 403 `FEATURED_NOT_INCLUDED` (plan has none, e.g. free), 403 `FEATURED_LIMIT_REACHED`.
+  - 400 `PROMOTION_EXCEEDS_SUBSCRIPTION`: the end date would pass the subscription's end.
+- `DELETE /featured-properties/:propertyId` (CSRF token): ends the promotion and frees the slot. 204; repeating it is safe; 404 for someone else's listing.
+
+A promotion also ends when moderation rejects or archives the listing. Hamza's code clears `featured_until` when the owner edits, submits or archives a listing.
 
 ## Running the tests
 
