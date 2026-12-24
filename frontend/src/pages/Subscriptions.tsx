@@ -1,12 +1,14 @@
 import { Building2, Layers, Star } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import SubscriptionCard from "../components/business/SubscriptionCard";
 import Button from "../components/common/Button";
 import Loading from "../components/common/Loading";
-import DashboardLayout, { DataTable, Notice, StatCard } from "../components/layout/DashboardLayout";
+import DashboardLayout, { DataTable, Notice, StatCard, StatusBadge } from "../components/layout/DashboardLayout";
 import { errorMessage } from "../services/api";
 import { useRequest } from "../hooks/useRequest";
+import { PAYMENT_LABEL, formatPayment, listPayments, startCheckout } from "../services/payments-service";
 import {
     getMySubscription, listAllPlans, listPlans, savePlan, type Plan, type PlanInput,
 } from "../services/subscriptionPlans-service";
@@ -108,15 +110,91 @@ function PlanManager() {
     );
 }
 
+/** Owner: past payments, newest first. Shows Stripe's reference, never card details. */
+function PaymentHistory({ refreshKey }: { refreshKey: number }) {
+    const [page, setPage] = useState(1);
+    const history = useRequest(() => listPayments(page), `payments-${page}-${refreshKey}`);
+
+    return (
+        <section className="mt-8" aria-label="Payment history">
+            <h2 className="mb-3 font-serif text-xl font-bold">Payment history</h2>
+            {history.error && <Notice tone="error">{history.error}</Notice>}
+            {history.loading && <Loading />}
+            {history.data && history.data.rows.length === 0 && <p className="text-sm text-muted">No payments yet.</p>}
+            {history.data && history.data.rows.length > 0 && (
+                <>
+                    <DataTable columns={["Date", "Plan", "Amount", "Status", "Reference"]}>
+                        {history.data.rows.map((p) => (
+                            <tr key={p.id}>
+                                <td>{new Date(p.paid_at ?? p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
+                                <td className="font-semibold">{p.plan_name}</td>
+                                <td>{formatPayment(p.amount, p.currency)}</td>
+                                <td><StatusBadge status={PAYMENT_LABEL[p.status]} /></td>
+                                <td className="break-all font-mono text-xs">{p.reference}</td>
+                            </tr>
+                        ))}
+                    </DataTable>
+                    <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                        <span>Page {page} of {history.data.totalPages}</span>
+                        <Button disabled={page >= history.data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
+                    </div>
+                </>
+            )}
+        </section>
+    );
+}
+
 /** Owner: the plans on offer, the plan in use and how much of it is used. */
 function OwnerPlans() {
     const plans = useRequest(listPlans, "plans");
     const mine = useRequest(getMySubscription, "mine");
-    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
+    const [starting, setStarting] = useState(false);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [params, setParams] = useSearchParams();
+    const checkout = params.get("checkout");
+
+    // Back from Stripe. The plan changes when Stripe's webhook reaches the server, a moment after the
+    // redirect, so look again a few times.
+    useEffect(() => {
+        if (checkout !== "success") return;
+        let tries = 0;
+        const timer = window.setInterval(() => {
+            mine.reload();
+            setRefreshKey((k) => k + 1);
+            if (++tries >= 5) window.clearInterval(timer);
+        }, 2000);
+        return () => window.clearInterval(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [checkout]);
+
+    async function choose(planId: number) {
+        setError("");
+        setStarting(true);
+        try {
+            window.location.assign(await startCheckout(planId));
+        } catch (e) {
+            setError(errorMessage(e));
+            setStarting(false);
+        }
+    }
 
     return (
         <>
-            {message && <Notice>{message}</Notice>}
+            {checkout === "success" && (
+                <Notice>
+                    Payment received. Your plan updates in a few seconds. This is Stripe test mode, so no real money moved.{" "}
+                    <button type="button" className="underline" onClick={() => setParams({})}>Dismiss</button>
+                </Notice>
+            )}
+            {checkout === "cancelled" && (
+                <Notice>
+                    Payment cancelled. You were not charged and your plan has not changed.{" "}
+                    <button type="button" className="underline" onClick={() => setParams({})}>Dismiss</button>
+                </Notice>
+            )}
+            {error && <Notice tone="error">{error}</Notice>}
             {mine.error && <Notice tone="error">{mine.error}</Notice>}
             {mine.data && (
                 <div className="mb-5 grid gap-4 sm:grid-cols-3">
@@ -129,10 +207,12 @@ function OwnerPlans() {
             {plans.loading && <Loading />}
             <div className="grid gap-4 md:grid-cols-3">
                 {plans.data?.map((plan) => (
-                    <SubscriptionCard key={plan.code} plan={plan} current={plan.code === mine.data?.plan.code}
-                        onChoose={() => setMessage(`Test checkout for ${plan.name} is not connected yet.`)} />
+                    <SubscriptionCard key={plan.code} plan={plan} current={plan.code === mine.data?.plan.code || starting}
+                        onChoose={() => void choose(plan.id)} />
                 ))}
             </div>
+            <p className="mt-3 text-xs text-muted">Payments run in Stripe test mode. Use the test card 4242 4242 4242 4242 with any future date and any CVC. No real money is charged.</p>
+            <PaymentHistory refreshKey={refreshKey} />
         </>
     );
 }

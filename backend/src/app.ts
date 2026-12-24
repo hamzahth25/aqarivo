@@ -34,7 +34,8 @@ app.use(
     })
 );
 
-// Register raw-body webhooks before the JSON parser.
+// Register raw-body webhooks before the JSON parser. Stripe's signature covers the exact bytes.
+app.use("/api/v1/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }));
 
 app.use(express.json({ limit: "1mb" }));
 
