@@ -3,7 +3,7 @@
  * pages reuse it; the sidebar follows the role. Uses logical spacing (s/e, start/end)
  * so it mirrors correctly in Arabic (dir="rtl").
  */
-import { BarChart3, Bell, Building2, Calculator, Home, Layers, LogOut, Menu, TrendingUp, User, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Building2, Calculator, Home, Layers, LogOut, Menu, Star, TrendingUp, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
@@ -28,7 +28,7 @@ const NAV: Record<Role, NavItem[]> = {
         ...calculators,
         { to: "/profile", label: "Profile", icon: User },
     ],
-    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
+    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, { to: "/owner/featured", label: "Featured", icon: Star }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
     customer: [...calculators, { to: "/profile", label: "Profile", icon: User }],
 };
 

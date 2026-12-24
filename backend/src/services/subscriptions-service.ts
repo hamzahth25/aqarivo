@@ -25,14 +25,17 @@ export interface Entitlement {
 /** Listings that use up the quota: waiting for review or live. Drafts, rejected and archived do not. */
 const COUNTED_STATUSES = ["pending", "approved"];
 
-/** Marks finished subscriptions as expired so they stop granting limits. */
-export async function expireSubscriptions(db: Db = pool) {
-    await db.query(`UPDATE subscriptions SET status = 'expired' WHERE status = 'active' AND ends_at <= now()`);
+/**
+ * Marks one owner's finished subscriptions as expired, for display. It is not part of the quota checks:
+ * those already ignore a subscription whose end date has passed, and updating every owner's rows inside
+ * a check would make unrelated owners wait for each other.
+ */
+export async function expireOwnerSubscriptions(ownerId: number, db: Db = pool) {
+    await db.query(`UPDATE subscriptions SET status = 'expired' WHERE owner_id = $1 AND status = 'active' AND ends_at <= now()`, [ownerId]);
 }
 
 /** The active paid subscription, or else the free plan. */
 export async function getEntitlement(ownerId: number, db: Db = pool): Promise<Entitlement> {
-    await expireSubscriptions(db);
     const paid = await db.query(
         `SELECT s.id, s.listing_limit, s.featured_limit, s.ends_at, p.code, p.name_en
            FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
@@ -69,6 +72,7 @@ export async function getUsage(ownerId: number, db: Db = pool) {
 
 /** The owner's plan, limits and how much of them is used. */
 export async function getMySubscription(ownerId: number) {
+    await expireOwnerSubscriptions(ownerId);
     const [entitlement, usage] = await Promise.all([getEntitlement(ownerId), getUsage(ownerId)]);
     return {
         plan: { code: entitlement.planCode, name: entitlement.planName },
@@ -84,12 +88,21 @@ export async function getMySubscription(ownerId: number) {
 }
 
 /**
+ * Takes the owner row with FOR NO KEY UPDATE: two requests for the same owner still take turns, but the
+ * small key-share lock that a notification insert needs is not blocked (that caused a deadlock with FOR UPDATE).
+ */
+export async function lockOwner(client: Db, ownerId: number) {
+    await client.query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE", [ownerId]);
+}
+
+/**
  * Throws 403 LISTING_LIMIT_REACHED when the owner has no room for one more counted listing.
  * Call inside a transaction, before moving a listing to "pending" (or creating it as pending).
  * Locking the owner row makes two simultaneous submissions take turns instead of both passing.
+ * Lock order everywhere: the owner row first, then the property row.
  */
 export async function assertListingQuota(client: Db, ownerId: number) {
-    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [ownerId]);
+    await lockOwner(client, ownerId);
     const [entitlement, usage] = await Promise.all([getEntitlement(ownerId, client), getUsage(ownerId, client)]);
     if (usage.listings >= entitlement.listingLimit) {
         throw new AppError(
@@ -105,7 +118,7 @@ export async function assertListingQuota(client: Db, ownerId: number) {
  * The promotion may not outlast the subscription that pays for it.
  */
 export async function assertFeaturedQuota(client: Db, ownerId: number, until: Date) {
-    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [ownerId]);
+    await lockOwner(client, ownerId);
     const [entitlement, usage] = await Promise.all([getEntitlement(ownerId, client), getUsage(ownerId, client)]);
     if (entitlement.featuredLimit === 0) {
         throw new AppError(403, `Your ${entitlement.planName} plan does not include featured placements.`, "FEATURED_NOT_INCLUDED");
