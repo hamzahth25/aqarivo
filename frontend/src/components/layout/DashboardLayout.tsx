@@ -25,6 +25,7 @@ const NAV: Record<Role, NavItem[]> = {
         { to: "/admin/properties", label: "Properties", icon: Building2 },
         { to: "/admin/reports", label: "Reports", icon: BarChart3 },
         { to: "/admin/subscriptions", label: "Subscriptions", icon: Layers },
+        ...calculators,
         { to: "/profile", label: "Profile", icon: User },
     ],
     owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
@@ -43,6 +44,9 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
     const [open, setOpen] = useState(false);
     const { logout, user } = useAuth();
     const navigate = useNavigate();
+    // The menu follows who is signed in, so it is the same on every page. The `role` prop
+    // is only the fallback for the moment before the account has loaded.
+    const menuRole: Role = user?.role ?? role;
 
     useEffect(() => {
         document.title = `${title} — AQARIVO`;
@@ -68,7 +72,7 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                     <span className="font-serif text-xl tracking-wide">AQARIVO</span>
                 </div>
                 <nav aria-label="Main" className="space-y-1 pb-4 pe-2">
-                    {NAV[role].map(({ to, label, icon: Icon, end }) => (
+                    {NAV[menuRole].map(({ to, label, icon: Icon, end }) => (
                         <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
                             className={({ isActive }) =>
                                 `flex items-center gap-4 border-s-4 px-5 py-3 text-sm font-medium ${isActive ? "border-gold bg-white/10" : "border-transparent text-white/85 hover:bg-white/5"}`
@@ -91,7 +95,7 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                             <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-white">
                                 <User size={16} aria-hidden="true" />
                             </span>
-                            {user?.full_name || ROLE_NAME[role]}
+                            {user?.full_name || ROLE_NAME[menuRole]}
                         </span>
                         <button type="button" onClick={() => void handleLogout()}
                             className="flex items-center gap-1 text-muted hover:text-ink"
