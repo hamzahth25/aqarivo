@@ -16,7 +16,7 @@ export const listUsers: RequestHandler = async (req, res) => {
     res.json({
         success: true,
         data: rows,
-        meta: { page: query.page, limit: query.limit, total },
+        meta: { page: query.page, limit: query.limit, total, total_pages: Math.max(1, Math.ceil(total / query.limit)) },
     });
 };
 
@@ -36,7 +36,7 @@ export const listProperties: RequestHandler = async (req, res) => {
     res.json({
         success: true,
         data: rows,
-        meta: { page: query.page, limit: query.limit, total },
+        meta: { page: query.page, limit: query.limit, total, total_pages: Math.max(1, Math.ceil(total / query.limit)) },
     });
 };
 

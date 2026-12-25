@@ -14,7 +14,7 @@ export const listReports: RequestHandler = async (req, res) => {
     const query = listReportsQuery.parse(req.query);
     const { rows, total } = await service.listReports(query);
 
-    res.json({ success: true, data: rows, meta: { page: query.page, limit: query.limit, total } });
+    res.json({ success: true, data: rows, meta: { page: query.page, limit: query.limit, total, total_pages: Math.max(1, Math.ceil(total / query.limit)) } });
 };
 
 export const updateReport: RequestHandler = async (req, res) => {

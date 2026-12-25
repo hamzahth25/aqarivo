@@ -236,3 +236,22 @@ export async function listPayments(userId: number, page: number, limit: number) 
     );
     return { rows, total: total.rows[0].n };
 }
+
+/** Every payment, for admins: who paid, for which plan, and how it ended. Still no card data. */
+export async function listAllPayments(page: number, limit: number, status?: string) {
+    const { rows } = await pool.query(
+        `SELECT p.id, p.amount::float8 AS amount, p.currency, p.status, p.paid_at, p.created_at,
+                COALESCE(p.payment_intent_id, p.checkout_session_id) AS reference,
+                pl.code AS plan_code, pl.name_en AS plan_name, u.id AS owner_id, u.full_name AS owner_name, u.email AS owner_email
+           FROM payments p
+           JOIN subscriptions s ON s.id = p.subscription_id
+           JOIN subscription_plans pl ON pl.id = s.plan_id
+           JOIN users u ON u.id = s.owner_id
+          WHERE ($3::text IS NULL OR p.status = $3)
+          ORDER BY p.created_at DESC, p.id DESC
+          LIMIT $1 OFFSET $2`,
+        [limit, (page - 1) * limit, status ?? null]
+    );
+    const total = await pool.query<{ n: number }>(`SELECT count(*)::int AS n FROM payments WHERE ($1::text IS NULL OR status = $1)`, [status ?? null]);
+    return { rows, total: total.rows[0].n };
+}
