@@ -171,6 +171,32 @@ Each card: `id, title, price, currency, listing_type, rent_period, area_sqm, bed
 
 A promotion also ends when moderation rejects or archives the listing. Hamza's code clears `featured_until` when the owner edits, submits or archives a listing.
 
+## Owner analytics (AQR-63)
+
+**What is counted:** rows in `property_views`, one row per page view. A person who opens a listing five times is five views. The numbers are **never unique visitors**, and the API says so in `metric`. The screens say it too.
+**Who writes the rows:** the property pages (Hamza): one row when a public listing is opened, not for the owner's own visits, with rate limiting on that side. This module only reads them, so the charts stay empty until that recording is merged, or until you load the demo data below.
+
+### `GET /owner/analytics` (owner only)
+Query: `days` = `7`, `30` (default) or `90`; `property_id` (optional) to narrow everything to one listing. Anything else is a 400.
+Always sent with `Cache-Control: private, no-store`.
+```
+{ period:  { days, from, to },                       // UTC days, YYYY-MM-DD
+  metric:  { name: "views", counts: "view events", unique_visitors: false },
+  property:{ id, title } | null,                     // set when property_id was sent
+  totals:  { views_period, views_all_time, listings },
+  daily:   [ { date, views } ],                      // one row per day, oldest first, empty days are 0
+  listings:[ { id, title, status, availability, views_period, views_total, last_viewed_at } ] }
+```
+`listings` is the owner's non-draft listings, most viewed in the period first (at most 100).
+**Privacy:** every query is limited to the signed-in owner's own listings. Another owner's `property_id` (or a missing one) is `404 NOT_FOUND`, so its existence is not revealed. Nothing says who viewed: no user ids, names or emails. Admins and customers get 403 (the platform-wide numbers are a separate admin feature).
+
+### Demo data for the charts
+`database/seeds/002_demo_analytics.sql` creates four approved `[Demo] ...` listings for one existing owner, with 60-200 guest views each spread over 90 days. It adds no accounts and can be run again safely. The Analytics screen tells the owner when demo listings are present.
+```
+Get-Content database\seeds\002_demo_analytics.sql | docker exec -i aqarivo-database-1 psql -v owner_email=owner@test.local -U aqarivo_user -d aqarivo
+```
+The removal commands are at the top of the file.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:

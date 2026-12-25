@@ -28,7 +28,7 @@ const NAV: Record<Role, NavItem[]> = {
         ...calculators,
         { to: "/profile", label: "Profile", icon: User },
     ],
-    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, { to: "/owner/featured", label: "Featured", icon: Star }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
+    owner: [{ to: "/owner/subscription", label: "Subscription", icon: Layers }, { to: "/owner/featured", label: "Featured", icon: Star }, { to: "/owner/analytics", label: "Analytics", icon: BarChart3 }, ...calculators, { to: "/profile", label: "Profile", icon: User }],
     customer: [...calculators, { to: "/profile", label: "Profile", icon: User }],
 };
 
