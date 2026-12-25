@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import ManageProperties from "../pages/admin/ManageProperties";
 import ManageUsers from "../pages/admin/ManageUsers";
+import PlatformAnalytics from "../pages/admin/PlatformAnalytics";
 import Reports from "../pages/admin/Reports";
 import InvestmentCalculator from "../pages/InvestmentCalculator";
 import MortgageCalculator from "../pages/MortgageCalculator";
@@ -49,6 +50,7 @@ export default function AppRoutes() {
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/users" element={<ManageUsers />} />
                 <Route path="/admin/properties" element={<ManageProperties />} />
+                <Route path="/admin/analytics" element={<PlatformAnalytics />} />
                 <Route path="/admin/reports" element={<Reports />} />
                 <Route path="/admin/subscriptions" element={<Subscriptions admin />} />
             </Route>

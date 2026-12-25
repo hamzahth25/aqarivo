@@ -32,7 +32,7 @@ api.interceptors.request.use((config) => {
 export interface ApiResponse<T> {
     success: true;
     data: T;
-    meta?: { page: number; limit: number; total: number };
+    meta?: { page: number; limit: number; total: number; total_pages?: number };
 }
 
 export function errorMessage(error: unknown): string {

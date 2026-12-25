@@ -32,6 +32,18 @@ export async function listPayments(page: number, limit = 10): Promise<PaymentPag
     return { rows: body.data, page: body.meta.page, totalPages: body.meta.total_pages };
 }
 
+export interface AdminPayment extends Payment {
+    owner_id: number;
+    owner_name: string;
+    owner_email: string;
+}
+
+/** Admin: every payment, newest first, optionally one status. */
+export async function listAllPayments(page: number, status: PaymentStatus | "", limit = 10): Promise<{ rows: AdminPayment[]; totalPages: number; total: number }> {
+    const body = (await api.get<ApiResponse<AdminPayment[]>>("/admin/payments", { params: { page, limit, status: status || undefined } })).data;
+    return { rows: body.data, totalPages: body.meta?.total_pages ?? 1, total: body.meta?.total ?? body.data.length };
+}
+
 export const formatPayment = (amount: number, currency: string) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code" }).format(amount);
 

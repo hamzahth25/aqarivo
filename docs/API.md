@@ -197,6 +197,24 @@ Get-Content database\seeds\002_demo_analytics.sql | docker exec -i aqarivo-datab
 ```
 The removal commands are at the top of the file.
 
+## Admin dashboard (AQR-64)
+
+All of these are admin-only (`401` signed out, `403` for owners and customers) and sent with `Cache-Control: private, no-store`.
+
+### `GET /admin/analytics?from=YYYY-MM-DD&to=YYYY-MM-DD`
+Platform statistics. Dates are UTC days and both are optional (default: the last 30 days, ending today). `400` for a bad date, `from` after `to`, or a range over 366 days.
+All figures come from one consistent database snapshot, so the totals always add up to their parts.
+- "Now" figures ignore the range: `users` (total, customers, owners, admins, suspended), `listings` (total, verified, featured_now, `by_status`), `reports` (total, open, `by_status`), `subscriptions` (active, `by_plan`), `payments.pending/refunded`.
+- Range figures: `users.new_in_period`, `listings.new_in_period`, `reports.new_in_period`, `subscriptions.started_in_period`, `payments.paid_in_period`, `revenue_in_period`, `failed_in_period`, `views.in_period`.
+- `daily`: one row per day in the range, zero-filled: `date`, `new_users`, `new_listings`, `views`, `revenue`. The daily values add up to the matching `*_in_period` totals.
+- Views are view events, not unique visitors (`metric.unique_visitors` is `false`). Revenue is USD from paid payments.
+
+### `GET /admin/payments?page=&limit=&status=`
+Every payment, newest first: `id, amount, currency, status, paid_at, created_at, reference, plan_code, plan_name, owner_id, owner_name, owner_email`. `status` is one of `pending, paid, failed, refunded`; `limit` is 1 to 100. No card data is stored or returned.
+
+### Pagination
+`meta` of `GET /admin/users`, `/admin/properties`, `/admin/reports` and `/admin/payments` now also has `total_pages` (at least 1).
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:

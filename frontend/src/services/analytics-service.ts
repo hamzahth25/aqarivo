@@ -33,3 +33,34 @@ export async function getOwnerAnalytics(days: Period, propertyId?: number) {
     const params = { days, ...(propertyId ? { property_id: propertyId } : {}) };
     return (await api.get<ApiResponse<OwnerAnalytics>>("/owner/analytics", { params })).data.data;
 }
+
+/** Admin platform statistics (AQR-64). "Now" figures ignore the date range; "in_period" figures use it. Views are view events. */
+export interface PlatformStats {
+    period: { from: string; to: string; days: number };
+    metric: { views: "view events"; unique_visitors: false; currency: string };
+    users: { total: number; customers: number; owners: number; admins: number; suspended: number; new_in_period: number };
+    listings: {
+        total: number; verified: number; featured_now: number; new_in_period: number;
+        by_status: Record<"draft" | "pending" | "approved" | "rejected" | "archived", number>;
+    };
+    reports: { total: number; open: number; new_in_period: number; by_status: Record<"pending" | "reviewing" | "resolved" | "dismissed", number> };
+    subscriptions: {
+        active: number; started_in_period: number;
+        by_plan: { code: string; name: string; price: number; is_active: boolean; active: number }[];
+    };
+    payments: { paid_in_period: number; revenue_in_period: number; revenue_all_time: number; pending: number; failed_in_period: number; refunded: number };
+    views: { in_period: number; all_time: number };
+    daily: { date: string; new_users: number; new_listings: number; views: number; revenue: number }[];
+}
+
+export async function getPlatformStats(from?: string, to?: string) {
+    return (await api.get<ApiResponse<PlatformStats>>("/admin/analytics", { params: { from, to } })).data.data;
+}
+
+const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/** The last `days` UTC days, ending today. */
+export function lastDays(days: number) {
+    const to = new Date();
+    return { from: isoDay(new Date(to.getTime() - (days - 1) * 86_400_000)), to: isoDay(to) };
+}

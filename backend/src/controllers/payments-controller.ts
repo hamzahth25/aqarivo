@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 
 import * as service from "../services/payments-service";
-import { checkoutBody, listPaymentsQuery } from "../validators/payments-validator";
+import { adminPaymentsQuery, checkoutBody, listPaymentsQuery } from "../validators/payments-validator";
 
 export const checkout: RequestHandler = async (req, res) => {
     const { planId } = checkoutBody.parse(req.body);
@@ -17,5 +17,12 @@ export const webhook: RequestHandler = async (req, res) => {
 export const listMine: RequestHandler = async (req, res) => {
     const { page, limit } = listPaymentsQuery.parse(req.query);
     const { rows, total } = await service.listPayments(req.user!.id, page, limit);
+    res.json({ success: true, data: rows, meta: { page, limit, total, total_pages: Math.max(1, Math.ceil(total / limit)) } });
+};
+
+export const listAll: RequestHandler = async (req, res) => {
+    const { page, limit, status } = adminPaymentsQuery.parse(req.query);
+    const { rows, total } = await service.listAllPayments(page, limit, status);
+    res.set("Cache-Control", "private, no-store");
     res.json({ success: true, data: rows, meta: { page, limit, total, total_pages: Math.max(1, Math.ceil(total / limit)) } });
 };

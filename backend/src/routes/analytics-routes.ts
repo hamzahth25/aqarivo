@@ -9,4 +9,7 @@ const router = Router();
 // Private to the signed-in owner, and only about that owner's own listings.
 router.get("/owner/analytics", authenticate, requireRole("owner"), c.ownerAnalytics);
 
+// Whole-platform statistics, admins only.
+router.get("/admin/analytics", authenticate, requireRole("admin"), c.platformStats);
+
 export default router;

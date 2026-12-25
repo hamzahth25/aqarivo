@@ -12,4 +12,7 @@ router.post("/payments/webhook", c.webhook);
 // The signed-in owner's own history.
 router.get("/payments", authenticate, requireRole("owner"), c.listMine);
 
+// Every payment, for admins.
+router.get("/admin/payments", authenticate, requireRole("admin"), c.listAll);
+
 export default router;

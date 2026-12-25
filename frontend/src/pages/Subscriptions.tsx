@@ -8,7 +8,7 @@ import Loading from "../components/common/Loading";
 import DashboardLayout, { DataTable, Notice, StatCard, StatusBadge } from "../components/layout/DashboardLayout";
 import { errorMessage } from "../services/api";
 import { useRequest } from "../hooks/useRequest";
-import { PAYMENT_LABEL, formatPayment, listPayments, startCheckout } from "../services/payments-service";
+import { PAYMENT_LABEL, formatPayment, listAllPayments, listPayments, startCheckout, type PaymentStatus } from "../services/payments-service";
 import {
     getMySubscription, listAllPlans, listPlans, savePlan, type Plan, type PlanInput,
 } from "../services/subscriptionPlans-service";
@@ -145,6 +145,63 @@ function PaymentHistory({ refreshKey }: { refreshKey: number }) {
     );
 }
 
+/** Admin: every payment on the platform, with who paid and for which plan. Never shows card data. */
+function AllPayments() {
+    const [page, setPage] = useState(1);
+    const [status, setStatus] = useState<PaymentStatus | "">("");
+    const list = useRequest(() => listAllPayments(page, status), `all-payments-${page}-${status}`);
+
+    return (
+        <section aria-label="All payments">
+            <label className="mb-4 block text-sm font-medium">
+                Status
+                <select className="field mt-1 max-w-48" value={status} onChange={(e) => { setStatus(e.target.value as PaymentStatus | ""); setPage(1); }}>
+                    <option value="">All</option>
+                    {(Object.keys(PAYMENT_LABEL) as PaymentStatus[]).map((s) => <option key={s} value={s}>{PAYMENT_LABEL[s]}</option>)}
+                </select>
+            </label>
+            {list.error && <Notice tone="error">{list.error}</Notice>}
+            {list.loading && !list.data && <Loading />}
+            {list.data && list.data.rows.length === 0 && <p className="text-sm text-muted">No payments found.</p>}
+            {list.data && list.data.rows.length > 0 && (
+                <>
+                    <DataTable columns={["Date", "Owner", "Plan", "Amount", "Status", "Reference"]}>
+                        {list.data.rows.map((p) => (
+                            <tr key={p.id}>
+                                <td>{new Date(p.paid_at ?? p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
+                                <td><span className="font-semibold">{p.owner_name}</span><br /><span className="text-xs text-muted">{p.owner_email}</span></td>
+                                <td>{p.plan_name}</td>
+                                <td>{formatPayment(p.amount, p.currency)}</td>
+                                <td><StatusBadge status={PAYMENT_LABEL[p.status]} /></td>
+                                <td className="break-all font-mono text-xs">{p.reference}</td>
+                            </tr>
+                        ))}
+                    </DataTable>
+                    <div className="mt-3 flex items-center justify-end gap-3 text-sm">
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                        <span>Page {page} of {list.data.totalPages}</span>
+                        <Button disabled={page >= list.data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
+                    </div>
+                </>
+            )}
+        </section>
+    );
+}
+
+/** Admin: plans and payments in two tabs. */
+function AdminSubscriptions() {
+    const [tab, setTab] = useState<"plans" | "payments">("plans");
+    return (
+        <>
+            <div className="mb-5 flex gap-2" role="group" aria-label="Section">
+                <Button variant={tab === "plans" ? "primary" : "outline"} aria-pressed={tab === "plans"} onClick={() => setTab("plans")}>Plans</Button>
+                <Button variant={tab === "payments" ? "primary" : "outline"} aria-pressed={tab === "payments"} onClick={() => setTab("payments")}>Payments</Button>
+            </div>
+            {tab === "plans" ? <PlanManager /> : <AllPayments />}
+        </>
+    );
+}
+
 /** Owner: the plans on offer, the plan in use and how much of it is used. */
 function OwnerPlans() {
     const plans = useRequest(listPlans, "plans");
@@ -220,8 +277,8 @@ function OwnerPlans() {
 export default function Subscriptions({ admin = false }: { admin?: boolean }) {
     return (
         <DashboardLayout role={admin ? "admin" : "owner"} title="Subscription Plans"
-            subtitle={admin ? "Set prices and listing limits for each plan." : "Choose the plan that fits your real estate needs on AQARIVO."}>
-            {admin ? <PlanManager /> : <OwnerPlans />}
+            subtitle={admin ? "Set prices and listing limits for each plan, and review all payments." : "Choose the plan that fits your real estate needs on AQARIVO."}>
+            {admin ? <AdminSubscriptions /> : <OwnerPlans />}
         </DashboardLayout>
     );
 }

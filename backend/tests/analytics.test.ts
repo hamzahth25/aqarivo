@@ -67,6 +67,9 @@ describe.skipIf(!dbReady)("owner analytics API (database)", () => {
 
     afterAll(async () => {
         const owned = "SELECT id FROM properties WHERE owner_id = ANY($1)";
+        await pool.query("DELETE FROM payments WHERE subscription_id IN (SELECT id FROM subscriptions WHERE owner_id = ANY($1))", [userIds]);
+        await pool.query("DELETE FROM subscriptions WHERE owner_id = ANY($1)", [userIds]);
+        await pool.query(`DELETE FROM reports WHERE property_id IN (${owned})`, [userIds]);
         await pool.query(`DELETE FROM property_views WHERE property_id IN (${owned})`, [userIds]);
         await pool.query(`DELETE FROM property_price_history WHERE property_id IN (${owned})`, [userIds]);
         await pool.query("DELETE FROM properties WHERE owner_id = ANY($1)", [userIds]);
@@ -221,6 +224,160 @@ describe.skipIf(!dbReady)("owner analytics API (database)", () => {
             await addViews(high, 9);
             const ids = (await call("/owner/analytics", owner.token)).body.data.listings.map((l: any) => l.id);
             expect(ids).toEqual([high, low, none]);
+        });
+    });
+
+    /**
+     * Platform statistics (AQR-64). Every row is dated in March 2001, so rows from other test files (which are all "now")
+     * can never fall inside the window and the period figures can be compared exactly.
+     */
+    describe("admin platform statistics", () => {
+        const WINDOW = "from=2001-03-01&to=2001-03-05";
+        let admin: { id: number; token: string };
+
+        async function at(sql: string, params: unknown[]) {
+            await pool.query(sql, params);
+        }
+
+        beforeAll(async () => {
+            admin = await makeUser("admin", "stats-admin");
+            const owner1 = await makeUser("owner", "stats-o1");
+            const owner2 = await makeUser("owner", "stats-o2");
+            const cust = await makeUser("customer", "stats-c1");
+            const cust2 = await makeUser("customer", "stats-c2");
+            const cust3 = await makeUser("customer", "stats-c3");
+            const outside = await makeUser("customer", "stats-out");
+            await at("UPDATE users SET created_at = '2001-03-02 12:00Z' WHERE id = ANY($1)", [[owner1.id, cust.id]]);
+            await at("UPDATE users SET created_at = '2001-03-05 23:59:59Z', status = 'suspended' WHERE id = $1", [cust2.id]);
+            await at("UPDATE users SET created_at = '2001-03-06 00:00:00Z' WHERE id = $1", [cust3.id]); // first instant after the window
+            await at("UPDATE users SET created_at = '2001-02-28 23:59:59Z' WHERE id = ANY($1)", [[outside.id, owner2.id]]);
+
+            const approved = await makeListing(owner1.id, "stats-a");
+            const pending = await makeListing(owner1.id, "stats-p", "pending");
+            const old = await makeListing(owner2.id, "stats-old");
+            await at("UPDATE properties SET created_at = '2001-03-03 08:00Z' WHERE id = ANY($1)", [[approved, pending]]);
+            await at("UPDATE properties SET created_at = '2001-01-01Z' WHERE id = $1", [old]);
+
+            const view = (id: number, when: string, n: number) =>
+                at(`INSERT INTO property_views (property_id, viewed_at) SELECT $1, $2::timestamptz FROM generate_series(1, $3)`, [id, when, n]);
+            await view(approved, "2001-03-03 10:00Z", 3);
+            await view(approved, "2001-03-05 23:59:59Z", 1);
+            await view(approved, "2001-03-06 00:00:00Z", 2); // outside
+            await view(old, "2001-02-28 23:59:59Z", 4); // outside
+
+            const plan = async (code: string) => (await pool.query<{ id: number }>("SELECT id FROM subscription_plans WHERE code = $1", [code])).rows[0].id;
+            const sub = async (ownerId: number, code: string, price: number, start: string) =>
+                (await pool.query<{ id: number }>(
+                    `INSERT INTO subscriptions (owner_id, plan_id, price, currency, duration_days, listing_limit, featured_limit, status, starts_at, ends_at, created_at)
+                     VALUES ($1, $2, $3, 'USD', 30, 15, 3, 'expired', $4::timestamptz, $4::timestamptz + interval '30 days', $4::timestamptz) RETURNING id`,
+                    [ownerId, await plan(code), price, start]
+                )).rows[0].id;
+            const pay = (subId: number, status: string, amount: number, when: string, key: string) =>
+                at(
+                    `INSERT INTO payments (subscription_id, checkout_session_id, payment_intent_id, amount, currency, status, paid_at, created_at)
+                     VALUES ($1, $2, $2, $3, 'USD', $4::varchar, CASE WHEN $4::varchar IN ('paid','refunded') THEN $5::timestamptz END, $5::timestamptz)`,
+                    [subId, `${tag}-${key}`, amount, status, when]
+                );
+            await pay(await sub(owner1.id, "premium", 19, "2001-03-04 09:00Z"), "paid", 19, "2001-03-04 09:00Z", "p1");
+            await pay(await sub(owner2.id, "agency", 49, "2001-03-04 15:00Z"), "paid", 49, "2001-03-04 15:00Z", "p2");
+            await pay(await sub(owner1.id, "premium", 19, "2001-03-02 09:00Z"), "failed", 19, "2001-03-02 09:00Z", "p3");
+            await pay(await sub(owner2.id, "premium", 19, "2001-03-10 09:00Z"), "paid", 19, "2001-03-10 09:00Z", "p4"); // outside
+
+            const report = (reporterId: number, status: string, when: string) =>
+                at(
+                    `INSERT INTO reports (property_id, reporter_id, reason, status, reviewed_by, reviewed_at, created_at)
+                     VALUES ($1, $2, 'spam', $3::varchar, CASE WHEN $3::varchar IN ('resolved','dismissed') THEN $5::int END,
+                             CASE WHEN $3::varchar IN ('resolved','dismissed') THEN $4::timestamptz END, $4::timestamptz)`,
+                    [approved, reporterId, status, when, admin.id]
+                );
+            await report(cust.id, "pending", "2001-03-03 10:00Z");
+            await report(cust2.id, "resolved", "2001-03-03 11:00Z");
+            await report(outside.id, "pending", "2001-02-20 10:00Z"); // outside
+        });
+
+        it("is for admins only and never cached", async () => {
+            expect((await call(`/admin/analytics?${WINDOW}`)).status).toBe(401);
+            for (const role of ["owner", "customer"] as const) {
+                expect((await call(`/admin/analytics?${WINDOW}`, (await makeUser(role, `stats-${role}`)).token)).status).toBe(403);
+            }
+            const ok = await call(`/admin/analytics?${WINDOW}`, admin.token);
+            expect(ok.status).toBe(200);
+            expect(ok.headers.get("cache-control")).toBe("private, no-store");
+        });
+
+        it("rejects bad dates and ranges", async () => {
+            for (const query of ["from=nope", "to=2001-13-40", "from=2001-02-30", "from=2001-03-05&to=2001-03-01", "from=1999-01-01&to=2001-03-01"]) {
+                const result = await call(`/admin/analytics?${query}`, admin.token);
+                expect(result.status, query).toBe(400);
+            }
+        });
+
+        it("counts exactly what happened inside the window, to the second", async () => {
+            const { data } = (await call(`/admin/analytics?${WINDOW}`, admin.token)).body;
+            expect(data.period).toEqual({ from: "2001-03-01", to: "2001-03-05", days: 5 });
+            expect(data.users.new_in_period).toBe(3); // owner1, cust, cust2 (23:59:59 on the last day); the 00:00:00 next-day user is out
+            expect(data.listings.new_in_period).toBe(2);
+            expect(data.reports.new_in_period).toBe(2);
+            expect(data.views.in_period).toBe(4);
+            expect(data.payments.paid_in_period).toBe(2);
+            expect(data.payments.revenue_in_period).toBe(68);
+            expect(data.payments.failed_in_period).toBe(1);
+            expect(data.subscriptions.started_in_period).toBe(3);
+            expect(data.metric).toMatchObject({ views: "view events", unique_visitors: false, currency: "USD" });
+        });
+
+        it("returns one row per day, zero-filled, that adds up to the period totals", async () => {
+            const { data } = (await call(`/admin/analytics?${WINDOW}`, admin.token)).body;
+            expect(data.daily.map((d: any) => d.date)).toEqual(["2001-03-01", "2001-03-02", "2001-03-03", "2001-03-04", "2001-03-05"]);
+            expect(data.daily.map((d: any) => d.views)).toEqual([0, 0, 3, 0, 1]);
+            expect(data.daily.map((d: any) => d.new_users)).toEqual([0, 2, 0, 0, 1]);
+            expect(data.daily.map((d: any) => d.revenue)).toEqual([0, 0, 0, 68, 0]);
+            const sum = (key: string) => data.daily.reduce((n: number, d: any) => n + d[key], 0);
+            expect(sum("views")).toBe(data.views.in_period);
+            expect(sum("new_users")).toBe(data.users.new_in_period);
+            expect(sum("new_listings")).toBe(data.listings.new_in_period);
+            expect(sum("revenue")).toBe(data.payments.revenue_in_period);
+        });
+
+        it("keeps the live figures consistent with each other", async () => {
+            const { data } = (await call(`/admin/analytics?${WINDOW}`, admin.token)).body;
+            const total = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+            expect(total(data.listings.by_status)).toBe(data.listings.total);
+            expect(total(data.reports.by_status)).toBe(data.reports.total);
+            expect(data.users.customers + data.users.owners + data.users.admins).toBe(data.users.total);
+            expect(data.reports.open).toBe(data.reports.by_status.pending + data.reports.by_status.reviewing);
+            expect(data.users.total).toBeGreaterThanOrEqual(7);
+            expect(data.users.suspended).toBeGreaterThanOrEqual(1);
+        });
+
+        it("defaults to the last 30 days", async () => {
+            const { data } = (await call("/admin/analytics", admin.token)).body;
+            expect(data.period.days).toBe(30);
+            expect(data.daily).toHaveLength(30);
+        });
+    });
+
+    describe("admin payments list", () => {
+        it("is for admins only", async () => {
+            expect((await call("/admin/payments")).status).toBe(401);
+            expect((await call("/admin/payments", (await makeUser("owner", "pay-owner")).token)).status).toBe(403);
+        });
+
+        it("lists payments with the payer and plan, filters by status and paginates", async () => {
+            const admin = await makeUser("admin", "pay-admin");
+            const all = await call("/admin/payments?limit=2", admin.token);
+            expect(all.status).toBe(200);
+            expect(all.body.data.length).toBeLessThanOrEqual(2);
+            expect(all.body.meta.total_pages).toBe(Math.max(1, Math.ceil(all.body.meta.total / 2)));
+            for (const row of all.body.data) {
+                expect(row).toHaveProperty("owner_email");
+                expect(row).toHaveProperty("plan_name");
+                expect(JSON.stringify(row)).not.toMatch(/card|secret/i);
+            }
+            const failed = await call("/admin/payments?status=failed&limit=100", admin.token);
+            expect(failed.body.data.every((r: any) => r.status === "failed")).toBe(true);
+            expect((await call("/admin/payments?status=bogus", admin.token)).status).toBe(400);
+            expect((await call("/admin/payments?limit=1000", admin.token)).status).toBe(400);
         });
     });
 });
