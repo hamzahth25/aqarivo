@@ -22,6 +22,7 @@ vi.mock("../src/services/subscriptionPlans-service", async (importOriginal) => (
     listAllPlans: vi.fn().mockResolvedValue([]),
 }));
 
+import SubscriptionCard from "../src/components/business/SubscriptionCard";
 import ProtectedRoute from "../src/routes/ProtectedRoute";
 import { useAuth } from "../src/context/useAuth";
 import AdminDashboard from "../src/pages/admin/AdminDashboard";
@@ -158,5 +159,24 @@ describe("access checks", () => {
         signIn(role);
         page(routes, "/admin");
         expect(screen.getByText(expected)).toBeTruthy();
+    });
+});
+
+describe("plan cards", () => {
+    const free = { id: 1, code: "free", name: "Free", nameAr: "Free", description: "", priceUsd: 0, durationDays: 30, listingLimit: 3, featuredLimit: 0, isActive: true };
+
+    it("never offers to buy the free plan", () => {
+        const choose = vi.fn();
+        render(<SubscriptionCard plan={free} current={false} onChoose={choose} />);
+        fireEvent.click(screen.getByRole("button", { name: "Included without payment" }));
+        expect(choose).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: "Choose Free" })).toBeNull();
+    });
+
+    it("offers paid plans", () => {
+        const choose = vi.fn();
+        render(<SubscriptionCard plan={{ ...free, code: "premium", name: "Premium", priceUsd: 19 }} current={false} onChoose={choose} />);
+        fireEvent.click(screen.getByRole("button", { name: "Choose Premium" }));
+        expect(choose).toHaveBeenCalledOnce();
     });
 });

@@ -109,7 +109,7 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
             </aside>
 
             <div className="min-w-0 flex-1">
-                <header className="flex items-center justify-between px-5 pt-4 md:justify-end md:px-8">
+                <header className="flex items-center justify-between gap-3 px-5 pt-4 md:justify-end md:px-8">
                     <button type="button" className="md:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
                         {open ? <X /> : <Menu />}
                     </button>
@@ -180,10 +180,11 @@ export function StatusBadge({ status }: { status: string }) {
     );
 }
 
-export function DataTable({ columns, children }: { columns: string[]; children: ReactNode }) {
+/** `compact` is for tables of a few short columns, which must fit a narrow space without scrolling. */
+export function DataTable({ columns, children, compact = false }: { columns: string[]; children: ReactNode; compact?: boolean }) {
     return (
         <div className="overflow-x-auto rounded border border-line">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className={`w-full text-sm ${compact ? "" : "min-w-[640px]"}`}>
                 <thead className="bg-sand">
                     <tr>
                         {columns.map((column) => (

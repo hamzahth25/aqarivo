@@ -26,8 +26,8 @@ export default function SubscriptionCard({ plan, current, onChoose }: { plan: Pl
                     </li>
                 ))}
             </ul>
-            <Button variant={plan.priceUsd ? "primary" : "outline"} disabled={current} onClick={onChoose} className="w-full py-2">
-                {current ? "Current plan" : `Choose ${plan.name}`}
+            <Button variant={plan.priceUsd ? "primary" : "outline"} disabled={current || !plan.priceUsd} onClick={onChoose} className="w-full py-2">
+                {current ? "Current plan" : plan.priceUsd ? `Choose ${plan.name}` : "Included without payment"}
             </Button>
         </article>
     );

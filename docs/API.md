@@ -215,6 +215,32 @@ Every payment, newest first: `id, amount, currency, status, paid_at, created_at,
 ### Pagination
 `meta` of `GET /admin/users`, `/admin/properties`, `/admin/reports` and `/admin/payments` now also has `total_pages` (at least 1).
 
+## Security, deployment and final QA (AQR-66)
+
+### What the automated tests check
+- `backend/tests/security.test.ts`: every business and admin route refuses signed-out, forged, wrong-role and suspended requests; cookie writes need a valid CSRF token; security headers, CORS and error responses; live Stripe keys refused; no `.env` or key in tracked files.
+- `payments.test.ts`: webhook signature (missing, wrong, altered, replayed) and idempotency. `subscriptions.test.ts`, `featuredProperties.test.ts`: plan limits under concurrency.
+- Frontend: calculators, admin screens, access redirects, theme, manifest and service worker caching.
+- A new protected route must be added to the lists in `security.test.ts`.
+
+### Deployment checklist
+- `NODE_ENV=production` and HTTPS. Cookies are only marked `Secure` in production.
+- Serve the frontend and the API under **one site** (for example a reverse proxy that serves `/api` from the same host). The frontend reads the `csrfToken` cookie, which it cannot do if the API is on an unrelated domain.
+- Behind a reverse proxy, the login rate limit sees the proxy address for everyone. Set Express `trust proxy` for that proxy before going live.
+- New long random `JWT_SECRET`, `CSRF_SECRET` and database password, set in the host's secret settings, never committed.
+- `FRONTEND_ORIGIN` = the public frontend URL; build the frontend with `VITE_API_URL=<public API URL>/api/v1`.
+- Stripe stays in test mode. Register `<API URL>/api/v1/payments/webhook` in Stripe and copy its `whsec_` secret.
+- The web server must answer unknown paths with `index.html`, and must not cache `service-worker.js`.
+- Run `npm audit --omit=dev` in both folders.
+
+### Manual checks before a release
+- [ ] Register, sign in, sign out; a suspended account cannot sign in.
+- [ ] Admin: approve and reject a listing, resolve a report, edit a plan, filter payments.
+- [ ] Owner: buy a plan with test card `4242 4242 4242 4242` with `stripe listen` running; the plan changes once.
+- [ ] Owner: feature a listing and remove it; open Analytics.
+- [ ] Phone width: no page scrolls sideways; menu opens; tables scroll inside their box.
+- [ ] Both themes readable; install the app; offline shows the offline page.
+
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:

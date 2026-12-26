@@ -22,6 +22,14 @@ export const errorHandler: ErrorRequestHandler = (
         return;
     }
 
+    if (error?.type === "entity.too.large") {
+        res.status(413).json({
+            success: false,
+            message: "Request is too large",
+        });
+        return;
+    }
+
     if (error?.name === "MulterError") {
         res.status(400).json({
             success: false,
