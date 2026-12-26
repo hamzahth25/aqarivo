@@ -104,12 +104,12 @@ export default function Profile() {
             {message && <Notice>{message}</Notice>}
             {error && <Notice tone="error">{error}</Notice>}
 
-            <section className="mb-6 max-w-3xl rounded border border-line bg-white p-5">
+            <section className="mb-6 max-w-3xl rounded border border-line bg-surface p-5">
                 <h2 className="font-serif text-xl font-bold">Avatar</h2>
                 <div className="mt-4 flex items-center gap-5">
                     {image
                         ? <img src={image} alt="Profile avatar" className="h-24 w-24 rounded-full object-cover" />
-                        : <div className="grid h-24 w-24 place-items-center rounded-full bg-sand text-3xl font-bold text-navy">{fullName.charAt(0).toUpperCase() || "A"}</div>}
+                        : <div className="grid h-24 w-24 place-items-center rounded-full bg-sand text-3xl font-bold text-ink">{fullName.charAt(0).toUpperCase() || "A"}</div>}
                     <label className="cursor-pointer rounded border border-line px-4 py-2 text-sm font-semibold">
                         {avatarSaving ? "Uploading..." : "Choose image"}
                         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={saveAvatar} className="hidden" disabled={avatarSaving} />
@@ -117,21 +117,21 @@ export default function Profile() {
                 </div>
             </section>
 
-            <form onSubmit={saveProfile} className="mb-6 grid max-w-3xl gap-4 rounded border border-line bg-white p-5 sm:grid-cols-2">
+            <form onSubmit={saveProfile} className="mb-6 grid max-w-3xl gap-4 rounded border border-line bg-surface p-5 sm:grid-cols-2">
                 <h2 className="font-serif text-xl font-bold sm:col-span-2">Profile details</h2>
                 <label className="text-sm font-medium">Full name<input className="field mt-1" value={fullName} onChange={(event) => setFullName(event.target.value)} minLength={3} maxLength={120} required /></label>
                 <label className="text-sm font-medium">Email<input type="email" className="field mt-1" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} required /></label>
                 <label className="text-sm font-medium">Phone<input className="field mt-1" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} /></label>
                 {user?.role === "owner" && <label className="text-sm font-medium">Business name<input className="field mt-1" value={businessName} onChange={(event) => setBusinessName(event.target.value)} maxLength={160} /></label>}
-                <button type="submit" disabled={saving} className="rounded bg-navy px-4 py-2 text-sm font-semibold text-white sm:col-span-2">{saving ? "Saving..." : "Save profile"}</button>
+                <button type="submit" disabled={saving} className="rounded bg-navy px-4 py-2 text-sm font-semibold text-white dark:bg-navy-light sm:col-span-2">{saving ? "Saving..." : "Save profile"}</button>
             </form>
 
-            <form onSubmit={savePassword} className="grid max-w-3xl gap-4 rounded border border-line bg-white p-5 sm:grid-cols-2">
+            <form onSubmit={savePassword} className="grid max-w-3xl gap-4 rounded border border-line bg-surface p-5 sm:grid-cols-2">
                 <h2 className="font-serif text-xl font-bold sm:col-span-2">Change password</h2>
                 <label className="text-sm font-medium sm:col-span-2">Current password<input type="password" className="field mt-1" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></label>
                 <label className="text-sm font-medium">New password<input type="password" className="field mt-1" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={10} required /></label>
                 <label className="text-sm font-medium">Confirm password<input type="password" className="field mt-1" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} minLength={10} required /></label>
-                <button type="submit" disabled={saving} className="rounded bg-navy px-4 py-2 text-sm font-semibold text-white sm:col-span-2">{saving ? "Saving..." : "Change password"}</button>
+                <button type="submit" disabled={saving} className="rounded bg-navy px-4 py-2 text-sm font-semibold text-white dark:bg-navy-light sm:col-span-2">{saving ? "Saving..." : "Change password"}</button>
             </form>
         </DashboardLayout>
     );

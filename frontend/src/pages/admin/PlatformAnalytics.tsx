@@ -58,31 +58,31 @@ export default function PlatformAnalytics() {
                         <StatCard icon={Users} label="Subscriptions started in period" value={data.subscriptions.started_in_period} />
                     </div>
 
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
                         <AnalyticsChart title="New users per day" unit="users" data={data.daily.map((d) => ({ date: d.date, value: d.new_users }))} />
                         <AnalyticsChart title="New listings per day" unit="listings" data={data.daily.map((d) => ({ date: d.date, value: d.new_listings }))} />
                         <AnalyticsChart title="Views per day" unit="views" data={data.daily.map((d) => ({ date: d.date, value: d.views }))} />
                         <AnalyticsChart title="Revenue per day (USD)" unit="USD" data={data.daily.map((d) => ({ date: d.date, value: d.revenue }))} />
                     </div>
 
-                    <div className="mt-8 grid gap-6 lg:grid-cols-3">
+                    <div className="mt-8 grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
                         <section aria-label="Listings by status">
                             <h2 className="mb-3 font-serif text-xl font-bold">Listings now</h2>
-                            <DataTable columns={["Status", "Count"]}>
+                            <DataTable compact columns={["Status", "Count"]}>
                                 {Object.entries(data.listings.by_status).map(([status, n]) => <tr key={status}><td className="capitalize">{status}</td><td>{n.toLocaleString("en-US")}</td></tr>)}
                                 <tr><td className="font-semibold">Total</td><td className="font-semibold">{data.listings.total.toLocaleString("en-US")}</td></tr>
                             </DataTable>
                         </section>
                         <section aria-label="Reports by status">
                             <h2 className="mb-3 font-serif text-xl font-bold">Reports now</h2>
-                            <DataTable columns={["Status", "Count"]}>
+                            <DataTable compact columns={["Status", "Count"]}>
                                 {Object.entries(data.reports.by_status).map(([status, n]) => <tr key={status}><td className="capitalize">{status}</td><td>{n.toLocaleString("en-US")}</td></tr>)}
                                 <tr><td className="font-semibold">Total</td><td className="font-semibold">{data.reports.total.toLocaleString("en-US")}</td></tr>
                             </DataTable>
                         </section>
                         <section aria-label="Subscribers by plan">
                             <h2 className="mb-3 font-serif text-xl font-bold">Active subscribers now</h2>
-                            <DataTable columns={["Plan", "Subscribers"]}>
+                            <DataTable compact columns={["Plan", "Subscribers"]}>
                                 {data.subscriptions.by_plan.map((p) => <tr key={p.code}><td>{p.name}{!p.is_active && " (off)"}</td><td>{p.active.toLocaleString("en-US")}</td></tr>)}
                             </DataTable>
                         </section>

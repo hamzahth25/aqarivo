@@ -42,7 +42,7 @@ export default function ReportButton({ propertyId }: { propertyId: number }) {
                         Details (optional)
                         <textarea name="details" rows={3} maxLength={1000} className="field mt-1" />
                     </label>
-                    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                    {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
                     <div className="flex justify-end gap-2">
                         <Button onClick={() => dialog.current?.close()}>Cancel</Button>
                         <Button type="submit" variant="primary">Send report</Button>

@@ -7,7 +7,7 @@ export interface ChartPoint {
 }
 
 /** Slot 1 of the validated categorical palette; passes the contrast checks on the ivory page background. */
-const BAR = "#257de0";
+const BAR = "var(--color-chart)";
 const HEIGHT = 240;
 const MARGIN = { top: 22, right: 8, bottom: 28, left: 40 };
 const MAX_BAR = 24; // thin marks: never fill the slot
@@ -110,7 +110,7 @@ export default function AnalyticsChart({ title, unit, data }: { title: string; u
                     )}
                 </svg>
                 {tip && (
-                    <div role="status" className="pointer-events-none absolute z-10 -translate-x-1/2 rounded border border-line bg-white px-3 py-2 text-xs shadow"
+                    <div role="status" className="pointer-events-none absolute z-10 -translate-x-1/2 rounded border border-line bg-surface px-3 py-2 text-xs shadow"
                         style={{ left: tipLeft, top: Math.max(0, yOf(tip.value) - 58) }}>
                         <p className="text-sm font-semibold">{tip.value.toLocaleString("en-US")} {tip.value === 1 ? unit.replace(/s$/, "") : unit}</p>
                         <p className="text-muted">{dayLong(tip.date)}</p>

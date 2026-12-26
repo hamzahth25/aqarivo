@@ -89,7 +89,7 @@ export default function Reports() {
                         Decision note
                         <textarea className="field mt-1" rows={2} maxLength={1000} readOnly={!isOpen} value={note} onChange={(e) => setNote(e.target.value)} />
                     </label>
-                    {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+                    {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
                     <div className="mt-3 flex flex-wrap justify-end gap-2">
                         <Button onClick={() => setSelected(null)}>Close</Button>
                         {selected.status === "pending" && <Button disabled={busy} onClick={() => decide("reviewing")}>Start reviewing</Button>}
