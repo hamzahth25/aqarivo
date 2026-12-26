@@ -245,3 +245,24 @@ Every payment, newest first: `id, amount, currency, status, paid_at, created_at,
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
 create it with `CREATE DATABASE aqarivo_test;` then run `database/migrations/001_initial_schema.sql` and `database/seeds/001_reference_data.sql` on it.
+
+## Deploying the demo (AQR-67)
+
+One Render web service serves both the website and the API from one address, so the sign-in cookies work without cross-site settings. `render.yaml` describes it; `backend/src/scripts/setup-database.ts` creates the schema and reference data on the first start.
+
+1. Merge the work to deploy into `dev`.
+2. In the Render dashboard: **New > Blueprint**, pick this repository and the `dev` branch. Render needs access to the repository; its owner may have to grant it.
+3. Leave the Stripe and `ADMIN_EMAIL` fields empty for the first deploy, then **Apply**.
+4. Smoke test: `node backend/scripts/smoke-test.mjs https://<your-service>.onrender.com`
+5. Admin: register on the site first, then set `ADMIN_EMAIL` to that address and redeploy. Remove the variable afterwards.
+6. Stripe (optional, **test mode only**): add a webhook for `https://<your-service>.onrender.com/api/v1/payments/webhook` with the events `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`, then set `STRIPE_SECRET_KEY` (`sk_test_...`) and `STRIPE_WEBHOOK_SECRET` (`whsec_...`). Live keys are refused, so no real money can be charged.
+
+Deploys are manual (**Manual Deploy > Deploy latest commit**). Later schema changes need a new migration and a line in the setup script: it only creates the schema in an empty database.
+
+### Limits of the free demo
+| Item | Effect |
+|---|---|
+| Stripe not configured | Checkout answers "not configured"; everything else works |
+| Free web service | Sleeps when idle; the first visit can take about a minute |
+| Uploaded files | Stored on the server's disk and erased on restart or redeploy |
+| Free database | Expires after a limited period; see Render's current terms |

@@ -3,7 +3,7 @@
  * Privacy rule: only the fixed public files below are ever stored. API answers, uploads and pages of a
  * signed-in user are never written to a cache, so nothing private stays on a shared device.
  */
-const CACHE = "aqarivo-offline-v1"; // change the version when any file below changes
+const CACHE = "aqarivo-offline-v2"; // change the version when any file below changes
 const OFFLINE_URL = "/offline.html";
 const PUBLIC_FILES = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon-192.png"];
 

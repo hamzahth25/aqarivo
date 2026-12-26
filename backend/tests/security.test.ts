@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 
 import jwt from "jsonwebtoken";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -159,6 +161,55 @@ describe.skipIf(!dbReady)("security (database)", () => {
         it("refuses a Stripe webhook without a valid signature", async () => {
             const result = await send("POST", "/payments/webhook", { "Stripe-Signature": "t=1,v1=bad" });
             expect([400, 503]).toContain(result.status); // 503 when Stripe is not configured at all
+        });
+    });
+
+    describe("serving the website in a deployment", () => {
+        let site: string;
+        let web: Server;
+        let url: string;
+        const script = "document.title = 'x';";
+
+        beforeAll(async () => {
+            site = mkdtempSync(join(tmpdir(), "aqarivo-site-"));
+            mkdirSync(join(site, "assets"));
+            writeFileSync(join(site, "index.html"), `<div id="root"></div><script>${script}</script>`);
+            writeFileSync(join(site, "service-worker.js"), "// worker");
+            writeFileSync(join(site, "assets", "app-abc123.js"), "// app");
+            vi.resetModules();
+            vi.stubEnv("FRONTEND_DIST", site);
+            const fresh = await import("../src/app");
+            web = fresh.default.listen(0);
+            url = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
+        });
+
+        afterAll(async () => {
+            vi.unstubAllEnvs();
+            await new Promise((done) => web.close(done));
+            rmSync(site, { recursive: true, force: true });
+        });
+
+        it("answers page addresses with the app and allows only its own inline script", async () => {
+            for (const path of ["/", "/admin/analytics"]) {
+                const response = await fetch(url + path);
+                expect(response.status).toBe(200);
+                expect(await response.text()).toContain('id="root"');
+                const hash = createHash("sha256").update(script).digest("base64");
+                expect(response.headers.get("content-security-policy")).toContain(`script-src 'self' 'sha256-${hash}'`);
+            }
+        });
+
+        it("caches hashed assets but never the service worker", async () => {
+            expect((await fetch(`${url}/assets/app-abc123.js`)).headers.get("cache-control")).toContain("immutable");
+            expect((await fetch(`${url}/service-worker.js`)).headers.get("cache-control")).toBe("no-cache");
+        });
+
+        it("does not turn missing files or API addresses into pages", async () => {
+            for (const path of ["/api/v1/nothing", "/missing.js", "/uploads/missing"]) {
+                const response = await fetch(url + path);
+                expect(response.status, path).toBe(404);
+                expect(await response.text()).not.toContain('id="root"');
+            }
         });
     });
 
