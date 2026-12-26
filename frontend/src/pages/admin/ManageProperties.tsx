@@ -96,7 +96,7 @@ export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
                         Review note (required to reject or archive)
                         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className="field mt-1" />
                     </label>
-                    {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+                    {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
                     <div className="mt-4 flex flex-wrap justify-end gap-2">
                         {p.status !== "archived" && <Button variant="danger" disabled={busy} onClick={() => act("archive")}>Archive</Button>}
                         {p.status === "pending" && <Button variant="danger" disabled={busy} onClick={() => act("reject")}>Reject</Button>}

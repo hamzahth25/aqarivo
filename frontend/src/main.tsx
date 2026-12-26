@@ -6,6 +6,11 @@ import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext'
 import './index.css'
 
+// Makes the app installable and shows offline.html without a connection. It stores no API or account data.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => void navigator.serviceWorker.register('/service-worker.js').catch(() => {}))
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

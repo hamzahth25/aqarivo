@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const variants = {
-    primary: "bg-navy text-white border-navy hover:bg-navy-light",
-    outline: "bg-white text-ink border-line hover:border-navy",
-    danger: "bg-white text-red-700 border-red-300 hover:bg-red-50",
+    primary: "bg-navy text-white border-navy hover:bg-navy-light dark:bg-navy-light dark:border-gold",
+    outline: "bg-surface text-ink border-line hover:border-navy dark:hover:border-gold",
+    danger: "bg-surface text-red-700 border-red-300 hover:bg-red-50 dark:text-red-300 dark:border-red-800 dark:hover:bg-red-950",
 };
 
 export default function Button({

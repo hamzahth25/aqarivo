@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the saved choice (data-theme on <html>), not only the operating system. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
     --color-navy: #0f2437;
     --color-navy-light: #1d3a52;
@@ -9,8 +12,35 @@
     --color-gold: #b08d45;
     --color-ink: #111820;
     --color-muted: #5b6470;
+    --color-surface: #ffffff;
+    --color-chart: #257de0;
     --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* Dark theme (AQR-65): the same token names with dark values, so pages need no changes. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-navy: #0a1826;
+    --color-navy-light: #1d3a52;
+    --color-ivory: #111a23;
+    --color-sand: #1f2b36;
+    --color-line: #34424f;
+    --color-gold: #c9a35a;
+    --color-ink: #eef0f2;
+    --color-muted: #a7b0ba;
+    --color-surface: #18232e;
+    --color-chart: #3987e5;
+}
+
+/* Sign-in and register pages have their own fixed colours in pages/auth.css. */
+:root[data-theme="dark"] {
+    .auth-page { background: var(--color-ivory); }
+    .auth-page :is(.auth-container, .auth-form-section) { background: var(--color-surface); }
+    .auth-page :is(.auth-heading h1, .form-group label, .mobile-brand, .password-toggle, .auth-switch a) { color: var(--color-ink); }
+    .auth-page :is(.auth-heading p, .auth-switch, .auth-terms) { color: var(--color-muted); }
+    .auth-page :is(.form-group input, .auth-select) { background: var(--color-ivory); border-color: var(--color-line); color: var(--color-ink); }
+    .auth-page .auth-submit-button { background: var(--color-navy-light); }
 }
 
 @layer base {
@@ -26,6 +56,6 @@
 
 @layer components {
     .field {
-        @apply w-full rounded border border-line bg-white px-3 py-2 text-sm;
+        @apply w-full rounded border border-line bg-surface px-3 py-2 text-sm;
     }
 }

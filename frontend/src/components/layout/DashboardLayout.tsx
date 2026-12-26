@@ -3,7 +3,7 @@
  * pages reuse it; the sidebar follows the role. Uses logical spacing (s/e, start/end)
  * so it mirrors correctly in Arabic (dir="rtl").
  */
-import { BarChart3, Bell, Building2, Calculator, Flag, Home, Layers, LogOut, Menu, Star, TrendingUp, User, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Building2, Calculator, Flag, Home, Layers, LogOut, Menu, Moon, Star, Sun, TrendingUp, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
@@ -34,6 +34,29 @@ const NAV: Record<Role, NavItem[]> = {
 };
 
 const ROLE_NAME: Record<Role, string> = { admin: "Admin", owner: "Property Owner", customer: "Guest" };
+
+/** Light/dark switch. index.html applies the saved choice before the page draws; this changes and saves it. */
+export function ThemeToggle() {
+    const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+
+    function toggle() {
+        const theme = dark ? "light" : "dark";
+        document.documentElement.dataset.theme = theme;
+        try {
+            localStorage.setItem("theme", theme);
+        } catch {
+            // Storage can be blocked; the theme still applies until the page is closed.
+        }
+        setDark(!dark);
+    }
+
+    return (
+        <button type="button" onClick={toggle} className="text-muted hover:text-ink"
+            aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>
+            {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+        </button>
+    );
+}
 
 export default function DashboardLayout({ role, title, subtitle, action, children }: {
     role: Role;
@@ -91,6 +114,7 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                         {open ? <X /> : <Menu />}
                     </button>
                     <div className="flex items-center gap-5 text-sm">
+                        <ThemeToggle />
                         <Bell size={18} aria-hidden="true" />
                         <span className="flex items-center gap-2">
                             <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-white">
