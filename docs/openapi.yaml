@@ -1,0 +1,1712 @@
+# AQARIVO API (OpenAPI 3.0). Open in https://editor.swagger.io to browse it.
+openapi: "3.0.3"
+info:
+  title: "AQARIVO API"
+  version: "1.0.0"
+  description: "Endpoints of the `dev` branch. Success: {success:true, data, meta?}. Failure: {success:false, message, code?, errors?}. Browsers authenticate with cookies and send X-CSRF-Token on writes; other clients may send `Authorization: Bearer <token>`, which needs no CSRF token."
+  license:
+    name: "Not licensed for reuse"
+    url: "https://github.com/hamzahth25/aqarivo"
+servers:
+  - url: "http://localhost:5000/api/v1"
+    description: "Local development"
+tags:
+  - name: "System"
+  - name: "Auth"
+  - name: "Profile"
+  - name: "Reference data"
+  - name: "Administration"
+  - name: "Reports"
+  - name: "Plans and payments"
+  - name: "Featured and analytics"
+security:
+  - cookie: []
+  - bearer: []
+paths:
+  "/health":
+    get:
+      tags:
+        - "System"
+      summary: "API and database status"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "503":
+          $ref: "#/components/responses/Error"
+  "/auth/register":
+    post:
+      tags:
+        - "Auth"
+      summary: "Create a customer or owner account"
+      description: "No sign-in needed."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                full_name:
+                  type: "string"
+                  minLength: 3
+                  maxLength: 120
+                email:
+                  type: "string"
+                  format: "email"
+                  maxLength: 254
+                password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+                role:
+                  type: "string"
+                  enum:
+                    - "customer"
+                    - "owner"
+              required:
+                - "full_name"
+                - "email"
+                - "password"
+                - "role"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/auth/login":
+    post:
+      tags:
+        - "Auth"
+      summary: "Sign in; sets the accessToken and csrfToken cookies"
+      description: "No sign-in needed. Limited to 5 attempts per 15 minutes per address."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                email:
+                  type: "string"
+                  format: "email"
+                password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+              required:
+                - "email"
+                - "password"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  "/auth/me":
+    get:
+      tags:
+        - "Auth"
+      summary: "The signed-in user"
+      description: "Any signed-in user."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/auth/logout":
+    post:
+      tags:
+        - "Auth"
+      summary: "Sign out and clear the cookies"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/profile":
+    get:
+      tags:
+        - "Profile"
+      summary: "Read own profile"
+      description: "Any signed-in user."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags:
+        - "Profile"
+      summary: "Update own profile"
+      description: "Any signed-in user."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                full_name:
+                  type: "string"
+                  minLength: 3
+                  maxLength: 120
+                email:
+                  type: "string"
+                  format: "email"
+                phone:
+                  type: "string"
+                  maxLength: 30
+                  nullable: true
+                business_name:
+                  type: "string"
+                  maxLength: 160
+                  nullable: true
+              additionalProperties: false
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/profile/password":
+    patch:
+      tags:
+        - "Profile"
+      summary: "Change own password"
+      description: "Any signed-in user."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                current_password:
+                  type: "string"
+                  format: "password"
+                new_password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+                confirm_password:
+                  type: "string"
+                  format: "password"
+                  minLength: 10
+              required:
+                - "current_password"
+                - "new_password"
+                - "confirm_password"
+              additionalProperties: false
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/profile/avatar":
+    post:
+      tags:
+        - "Profile"
+      summary: "Upload an avatar (at most 2 MB)"
+      description: "Any signed-in user."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              properties:
+                avatar:
+                  type: "string"
+                  format: "binary"
+              required:
+                - "avatar"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/countries":
+    get:
+      tags:
+        - "Reference data"
+      summary: "Countries"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+  "/cities":
+    get:
+      tags:
+        - "Reference data"
+      summary: "Cities"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - name: "countryId"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+  "/property-types":
+    get:
+      tags:
+        - "Reference data"
+      summary: "Property types"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+  "/amenities":
+    get:
+      tags:
+        - "Reference data"
+      summary: "Amenities"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+  "/admin/countries":
+    get:
+      tags:
+        - "Reference data"
+      summary: "List with usage counts: countries"
+      description: "Admin accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Reference data"
+      summary: "Create a country"
+      description: "Admin accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                code:
+                  type: "string"
+                  pattern: "^[A-Za-z]{2}$"
+                nameEn:
+                  type: "string"
+                  maxLength: 100
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                currency:
+                  type: "string"
+                  pattern: "^[A-Za-z]{3}$"
+              required:
+                - "code"
+                - "nameEn"
+                - "nameAr"
+                - "currency"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/countries/{id}":
+    patch:
+      tags:
+        - "Reference data"
+      summary: "Update a country"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                code:
+                  type: "string"
+                  pattern: "^[A-Za-z]{2}$"
+                nameEn:
+                  type: "string"
+                  maxLength: 100
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                currency:
+                  type: "string"
+                  pattern: "^[A-Za-z]{3}$"
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Reference data"
+      summary: "Delete an unused country"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/cities":
+    get:
+      tags:
+        - "Reference data"
+      summary: "List with usage counts: cities"
+      description: "Admin accounts only."
+      parameters:
+        - name: "countryId"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Reference data"
+      summary: "Create a city"
+      description: "Admin accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                countryId:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 2147483647
+                nameEn:
+                  type: "string"
+                  maxLength: 100
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+              required:
+                - "countryId"
+                - "nameEn"
+                - "nameAr"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/cities/{id}":
+    patch:
+      tags:
+        - "Reference data"
+      summary: "Update a city"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 100
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Reference data"
+      summary: "Delete an unused city"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/property-types":
+    get:
+      tags:
+        - "Reference data"
+      summary: "List with usage counts: property-types"
+      description: "Admin accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Reference data"
+      summary: "Create a property type"
+      description: "Admin accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                slug:
+                  type: "string"
+                  maxLength: 50
+              required:
+                - "nameEn"
+                - "nameAr"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/property-types/{id}":
+    patch:
+      tags:
+        - "Reference data"
+      summary: "Update a property type"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                slug:
+                  type: "string"
+                  maxLength: 50
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Reference data"
+      summary: "Delete an unused property type"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/amenities":
+    get:
+      tags:
+        - "Reference data"
+      summary: "List with usage counts: amenities"
+      description: "Admin accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Reference data"
+      summary: "Create a amenity"
+      description: "Admin accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                slug:
+                  type: "string"
+                  maxLength: 50
+              required:
+                - "nameEn"
+                - "nameAr"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/amenities/{id}":
+    patch:
+      tags:
+        - "Reference data"
+      summary: "Update a amenity"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                slug:
+                  type: "string"
+                  maxLength: 50
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Reference data"
+      summary: "Delete an unused amenity"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/users":
+    get:
+      tags:
+        - "Administration"
+      summary: "List users"
+      description: "Admin accounts only."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: "role"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "customer"
+              - "owner"
+              - "admin"
+        - name: "status"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "active"
+              - "suspended"
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/admin/users/{id}/status":
+    patch:
+      tags:
+        - "Administration"
+      summary: "Suspend or reactivate a user"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                status:
+                  type: "string"
+                  enum:
+                    - "active"
+                    - "suspended"
+              required:
+                - "status"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/properties":
+    get:
+      tags:
+        - "Administration"
+      summary: "List listings for moderation"
+      description: "Admin accounts only."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: "status"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "draft"
+              - "pending"
+              - "approved"
+              - "rejected"
+              - "archived"
+            default: "pending"
+        - name: "verified"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "true"
+              - "false"
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            maxLength: 100
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/admin/properties/{id}":
+    get:
+      tags:
+        - "Administration"
+      summary: "One listing with its owner and photos"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  "/admin/properties/{id}/moderation":
+    patch:
+      tags:
+        - "Administration"
+      summary: "Approve, reject, verify, unverify or archive"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                action:
+                  type: "string"
+                  enum:
+                    - "approve"
+                    - "reject"
+                    - "verify"
+                    - "unverify"
+                    - "archive"
+                note:
+                  type: "string"
+                  maxLength: 1000
+                  description: "Required to reject or archive"
+              required:
+                - "action"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/analytics":
+    get:
+      tags:
+        - "Administration"
+      summary: "Platform statistics for a UTC date range"
+      description: "Admin accounts only. Default: the last 30 days. At most 366 days. Views are view events, not unique visitors."
+      parameters:
+        - name: "from"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+        - name: "to"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/reports":
+    post:
+      tags:
+        - "Reports"
+      summary: "Report a listing"
+      description: "Any signed-in user."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                propertyId:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 2147483647
+                reason:
+                  type: "string"
+                  enum:
+                    - "Misleading information"
+                    - "Fake or duplicate listing"
+                    - "Wrong price"
+                    - "Property not available"
+                    - "Inappropriate content"
+                details:
+                  type: "string"
+                  maxLength: 1000
+              required:
+                - "propertyId"
+                - "reason"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+  "/admin/reports":
+    get:
+      tags:
+        - "Reports"
+      summary: "List reports"
+      description: "Admin accounts only."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: "status"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "pending"
+              - "reviewing"
+              - "resolved"
+              - "dismissed"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/admin/reports/{id}":
+    patch:
+      tags:
+        - "Reports"
+      summary: "Review, resolve or dismiss a report"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                status:
+                  type: "string"
+                  enum:
+                    - "reviewing"
+                    - "resolved"
+                    - "dismissed"
+                note:
+                  type: "string"
+                  maxLength: 1000
+                  description: "Required to close a report"
+              required:
+                - "status"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/subscription-plans":
+    get:
+      tags:
+        - "Plans and payments"
+      summary: "Plans on sale"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+  "/admin/subscription-plans":
+    get:
+      tags:
+        - "Plans and payments"
+      summary: "All plans with subscriber counts"
+      description: "Admin accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Plans and payments"
+      summary: "Create a plan"
+      description: "Admin accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                code:
+                  type: "string"
+                  pattern: "^[a-z][a-z0-9_-]{1,39}$"
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                price:
+                  type: "number"
+                  minimum: 0
+                  maximum: 100000
+                  multipleOf: 0.01
+                durationDays:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 3650
+                listingLimit:
+                  type: "integer"
+                  minimum: 1
+                featuredLimit:
+                  type: "integer"
+                  minimum: 0
+                isActive:
+                  type: "boolean"
+              required:
+                - "code"
+                - "nameEn"
+                - "nameAr"
+                - "price"
+                - "durationDays"
+                - "listingLimit"
+                - "featuredLimit"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/admin/subscription-plans/{id}":
+    patch:
+      tags:
+        - "Plans and payments"
+      summary: "Edit or switch off a plan"
+      description: "Admin accounts only."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                nameEn:
+                  type: "string"
+                  maxLength: 80
+                nameAr:
+                  type: "string"
+                  maxLength: 100
+                  description: "Must contain Arabic letters"
+                price:
+                  type: "number"
+                  minimum: 0
+                  maximum: 100000
+                  multipleOf: 0.01
+                durationDays:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 3650
+                listingLimit:
+                  type: "integer"
+                  minimum: 1
+                featuredLimit:
+                  type: "integer"
+                  minimum: 0
+                isActive:
+                  type: "boolean"
+              minProperties: 1
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  "/subscriptions/me":
+    get:
+      tags:
+        - "Plans and payments"
+      summary: "Own plan, limits and usage"
+      description: "Owner accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/subscriptions/checkout":
+    post:
+      tags:
+        - "Plans and payments"
+      summary: "Start a Stripe test-mode payment"
+      description: "Owner accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                planId:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 2147483647
+              required:
+                - "planId"
+              additionalProperties: false
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "429":
+          $ref: "#/components/responses/Error"
+        "502":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  "/payments/webhook":
+    post:
+      tags:
+        - "Plans and payments"
+      summary: "Stripe webhook"
+      description: "Called by Stripe; checked by signature."
+      security: []
+      parameters:
+        - name: "Stripe-Signature"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              description: "A Stripe event, signed with the Stripe-Signature header"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  "/payments":
+    get:
+      tags:
+        - "Plans and payments"
+      summary: "Own payment history"
+      description: "Owner accounts only."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/admin/payments":
+    get:
+      tags:
+        - "Plans and payments"
+      summary: "All payments"
+      description: "Admin accounts only."
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            default: 1
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: "status"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "pending"
+              - "paid"
+              - "failed"
+              - "refunded"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/featured-properties":
+    get:
+      tags:
+        - "Featured and analytics"
+      summary: "Listings promoted now"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 12
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Featured and analytics"
+      summary: "Feature an own listing"
+      description: "Owner accounts only."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                propertyId:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 2147483647
+                days:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 30
+              required:
+                - "propertyId"
+                - "days"
+              additionalProperties: false
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  "/featured-properties/mine":
+    get:
+      tags:
+        - "Featured and analytics"
+      summary: "Own listings and their promotion state"
+      description: "Owner accounts only."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  "/featured-properties/{propertyId}":
+    delete:
+      tags:
+        - "Featured and analytics"
+      summary: "Stop featuring a listing"
+      description: "Owner accounts only."
+      parameters:
+        - name: "propertyId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "204":
+          description: "No content"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  "/owner/analytics":
+    get:
+      tags:
+        - "Featured and analytics"
+      summary: "Views of own listings"
+      description: "Owner accounts only."
+      parameters:
+        - name: "days"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            enum:
+              - 7
+              - 30
+              - 90
+            default: 30
+        - name: "property_id"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    cookie:
+      type: "apiKey"
+      in: "cookie"
+      name: "accessToken"
+    bearer:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+  parameters:
+    Csrf:
+      name: "X-CSRF-Token"
+      in: "header"
+      required: false
+      description: "Value of the csrfToken cookie. Required with cookie sign-in."
+      schema:
+        type: "string"
+  responses:
+    Success:
+      description: "Success"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/Success"
+    Error:
+      description: "The request was refused"
+      content:
+        "application/json":
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Success:
+      type: "object"
+      properties:
+        success:
+          type: "boolean"
+          enum:
+            - true
+        data: {}
+        meta:
+          type: "object"
+          properties:
+            page:
+              type: "integer"
+            limit:
+              type: "integer"
+            total:
+              type: "integer"
+            total_pages:
+              type: "integer"
+      required:
+        - "success"
+    Error:
+      type: "object"
+      properties:
+        success:
+          type: "boolean"
+          enum:
+            - false
+        message:
+          type: "string"
+        code:
+          type: "string"
+        errors:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              field:
+                type: "string"
+              message:
+                type: "string"
+      required:
+        - "success"
+        - "message"
