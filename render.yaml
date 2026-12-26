@@ -1,0 +1,52 @@
+# AQARIVO demo on Render (AQR-67): one web service (API + website) and one PostgreSQL database.
+# Secrets are generated or typed into the Render dashboard; none are stored in this file.
+services:
+  - type: web
+    name: aqarivo
+    runtime: node
+    plan: free
+    branch: dev
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      npm ci --prefix frontend --include=dev &&
+      VITE_API_URL=/api/v1 npm run build --prefix frontend &&
+      npm ci --prefix backend --include=dev &&
+      npm run build --prefix backend
+    startCommand: node backend/dist/scripts/setup-database.js && node backend/dist/server.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_DIST
+        value: frontend/dist
+      - key: DB_HOST
+        fromDatabase: { name: aqarivo-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: aqarivo-db, property: port }
+      - key: POSTGRES_DB
+        fromDatabase: { name: aqarivo-db, property: database }
+      - key: POSTGRES_USER
+        fromDatabase: { name: aqarivo-db, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: aqarivo-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      # Optional, entered in the dashboard. Test-mode keys only; the server refuses live keys.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+
+databases:
+  - name: aqarivo-db
+    plan: free
+    postgresMajorVersion: "17"
+    databaseName: aqarivo
+    user: aqarivo_user
+    ipAllowList: []
