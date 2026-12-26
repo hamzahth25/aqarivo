@@ -1,5 +1,7 @@
 # AQARIVO API
 
+Behaviour notes by feature. The machine-readable reference for every endpoint is [openapi.yaml](openapi.yaml); setup is in the [README](../README.md).
+
 Base URL: `/api/v1`. JSON only. Success: `{ "success": true, "data": ..., "meta"?: ... }`.
 Error: `{ "success": false, "message": "...", "code"?: "...", "errors"?: [{ "field", "message" }] }`.
 
@@ -244,7 +246,7 @@ Every payment, newest first: `id, amount, currency, status, paid_at, created_at,
 ## Running the tests
 
 `npm test` in `backend/`. The database tests use the `aqarivo_test` database (never the dev one) and are skipped if it does not exist:
-create it with `CREATE DATABASE aqarivo_test;` then run `database/migrations/001_initial_schema.sql` and `database/seeds/001_reference_data.sql` on it.
+see the README for how to create it.
 
 ## Deploying the demo (AQR-67)
 

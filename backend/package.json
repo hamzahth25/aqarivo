@@ -8,6 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "db:setup": "tsx src/scripts/setup-database.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
