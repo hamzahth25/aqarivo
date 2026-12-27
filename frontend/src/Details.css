@@ -1,0 +1,8 @@
+.ownerInfo {
+  display: grid;
+  gap: 6px;
+  margin-block: 22px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}

@@ -1,0 +1,70 @@
+.mapFrame {
+  position: relative;
+}
+.mapCanvas {
+  /* Keeps Leaflet's layers below the page menu */
+  isolation: isolate;
+  height: clamp(380px, 65vh, 750px);
+  background: #dae5e9;
+}
+.split > * {
+  width: 100%;
+  min-width: 0;
+}
+.areaButton {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: var(--field);
+}
+.pricePin {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 7px));
+  min-height: 30px;
+  padding: 5px 8px;
+  background: var(--navy);
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* The pointer under a marker */
+.pricePin::after,
+.placePin::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-top-color: var(--navy);
+}
+.pricePin:hover,
+.pricePin[aria-pressed='true'] {
+  background: #865717;
+}
+.placePin {
+  background: var(--navy);
+  border: 6px solid var(--navy);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 10px white;
+}
+.placePin::after {
+  top: calc(100% + 4px);
+}
+.locationPicker {
+  margin-block: 16px;
+}
+.locationPicker .mapCanvas {
+  height: 340px;
+  cursor: crosshair;
+}
+.locationPicker button {
+  margin-top: 10px;
+}
+@media (max-width: 940px) {
+  .mapCanvas {
+    height: 420px;
+  }
+}
+.editor h3 {
+  margin-top: 20px;
+}
