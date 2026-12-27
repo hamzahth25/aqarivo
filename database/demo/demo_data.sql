@@ -13,10 +13,11 @@ $$;
 
 -- example.test addresses can never belong to a real person.
 -- "no-login" is not a valid password hash, so nobody can sign in with it.
--- setupDemo.ts gives the two owners a demo password.
+-- setupDemo.ts gives the accounts a demo password.
 INSERT INTO users (full_name, email, password_hash, role, business_name) VALUES
 ('Demo Agency', 'agency@example.test', 'no-login', 'owner', 'Cedar Demo Homes'),
 ('Demo Owner', 'owner@example.test', 'no-login', 'owner', NULL),
+('Demo Customer', 'customer@example.test', 'no-login', 'customer', NULL),
 ('Demo Reviewer', 'reviewer@example.test', 'no-login', 'admin', NULL);
 
 -- The agency has a paid plan, so it can have featured listings
@@ -102,5 +103,27 @@ FROM properties p,
     (SELECT id, row_number() OVER (PARTITION BY property_id ORDER BY id) AS position
      FROM property_price_history) records
 WHERE p.id = h.property_id AND records.id = h.id;
+
+-- The customer saved two homes and a search, asked a question and requested a viewing
+INSERT INTO favorites (user_id, property_id)
+SELECT u.id, p.id FROM users u, properties p
+WHERE u.email = 'customer@example.test'
+  AND p.title IN ('Bright apartment near the sea', 'Family villa with a pool');
+
+INSERT INTO saved_searches (user_id, name, filters)
+SELECT id, 'Homes for rent', '{"listing_type": "rent", "min_bedrooms": "2"}'
+FROM users WHERE email = 'customer@example.test';
+
+INSERT INTO appointments (property_id, customer_id, starts_at, ends_at, note)
+SELECT p.id, u.id, day.start, day.start + interval '30 minutes', 'Is parking available for visitors?'
+FROM users u, properties p, (SELECT date_trunc('day', now()) + interval '3 days 10 hours' AS start) day
+WHERE u.email = 'customer@example.test' AND p.title = 'Bright apartment near the sea';
+
+INSERT INTO conversations (property_id, customer_id, owner_id)
+SELECT p.id, u.id, p.owner_id FROM users u, properties p
+WHERE u.email = 'customer@example.test' AND p.title = 'Bright apartment near the sea';
+
+INSERT INTO messages (conversation_id, sender_id, body)
+SELECT id, customer_id, 'Hello, is the apartment still available?' FROM conversations;
 
 COMMIT;

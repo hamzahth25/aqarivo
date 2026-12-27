@@ -89,7 +89,7 @@ async function main() {
     }
 
     await pool.query(
-        "UPDATE users SET password_hash = $1 WHERE role = 'owner'",
+        "UPDATE users SET password_hash = $1",
         [await argon2.hash(DEMO_PASSWORD)]
     );
 
@@ -104,7 +104,7 @@ async function main() {
     }
 
     console.log(`Demo ready: ${rows.length} listings`);
-    console.log(`Sign in as agency@example.test or owner@example.test`);
+    console.log("Sign in as agency@, owner@, customer@ or reviewer@example.test");
     console.log(`Password: ${DEMO_PASSWORD}`);
 }
 
