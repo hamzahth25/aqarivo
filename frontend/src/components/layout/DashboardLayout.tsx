@@ -3,9 +3,9 @@
  * pages reuse it; the sidebar follows the role. Uses logical spacing (s/e, start/end)
  * so it mirrors correctly in Arabic (dir="rtl").
  */
-import { BarChart3, Bell, Building2, Calculator, Flag, Home, Layers, LogOut, Menu, Moon, Star, Sun, TrendingUp, User, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, Calculator, Flag, Home, Layers, LogIn, LogOut, Menu, Moon, Star, Sun, TrendingUp, User, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/useAuth";
 
 export type Role = "admin" | "owner" | "customer";
@@ -96,7 +96,7 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                     <span className="font-serif text-xl tracking-wide">AQARIVO</span>
                 </div>
                 <nav aria-label="Main" className="space-y-1 pb-4 pe-2">
-                    {NAV[menuRole].map(({ to, label, icon: Icon, end }) => (
+                    {NAV[menuRole].filter((item) => user || item.to !== "/profile").map(({ to, label, icon: Icon, end }) => (
                         <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
                             className={({ isActive }) =>
                                 `flex items-center gap-4 border-s-4 px-5 py-3 text-sm font-medium ${isActive ? "border-gold bg-white/10" : "border-transparent text-white/85 hover:bg-white/5"}`
@@ -115,19 +115,28 @@ export default function DashboardLayout({ role, title, subtitle, action, childre
                     </button>
                     <div className="flex items-center gap-5 text-sm">
                         <ThemeToggle />
-                        <Bell size={18} aria-hidden="true" />
-                        <span className="flex items-center gap-2">
-                            <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-white">
-                                <User size={16} aria-hidden="true" />
+                        {user ? (
+                            <>
+                            <span className="flex items-center gap-2">
+                                <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-white">
+                                    <User size={16} aria-hidden="true" />
+                                </span>
+                                {user?.full_name || ROLE_NAME[menuRole]}
                             </span>
-                            {user?.full_name || ROLE_NAME[menuRole]}
-                        </span>
-                        <button type="button" onClick={() => void handleLogout()}
-                            className="flex items-center gap-1 text-muted hover:text-ink"
-                            aria-label="Sign out">
-                            <LogOut size={17} aria-hidden="true" />
-                            <span className="hidden sm:inline">Sign out</span>
-                        </button>
+                            <button type="button" onClick={() => void handleLogout()}
+                                className="flex items-center gap-1 text-muted hover:text-ink"
+                                aria-label="Sign out">
+                                <LogOut size={17} aria-hidden="true" />
+                                <span className="hidden sm:inline">Sign out</span>
+                            </button>
+                            </>
+                        ) : (
+                            // Calculators are public: a visitor gets a way in, not a "Sign out" button.
+                            <Link to="/login" className="flex items-center gap-1 text-muted hover:text-ink">
+                                <LogIn size={17} aria-hidden="true" />
+                                Sign in
+                            </Link>
+                        )}
                     </div>
                 </header>
 
