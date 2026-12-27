@@ -153,7 +153,7 @@ The reasons are `provider_not_configured`, `rate_limited`, `timeout`,
 
 ### Views
 
-`POST /properties/:id/views` needs no body and no account, only the CSRF token.
+`POST /properties/:id/views` needs no body and no account. Signed-in visitors also send the CSRF token.
 The reply is `{ "recorded": true }`. It is `false` when the listing is hidden or
 belongs to the visitor.
 

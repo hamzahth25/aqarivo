@@ -3,7 +3,7 @@ openapi: "3.0.3"
 info:
   title: "AQARIVO API"
   version: "1.0.0"
-  description: "Endpoints of the `dev` branch. Success: {success:true, data, meta?}. Failure: {success:false, message, code?, errors?}. Browsers authenticate with cookies and send X-CSRF-Token on writes; other clients may send `Authorization: Bearer <token>`, which needs no CSRF token."
+  description: "Success: {success:true, data, meta?}. Failure: {success:false, message, code?, errors?}. Browsers authenticate with cookies and send X-CSRF-Token on writes; other clients may send `Authorization: Bearer <token>`, which needs no CSRF token."
   license:
     name: "Not licensed for reuse"
     url: "https://github.com/hamzahth25/aqarivo"
@@ -19,6 +19,9 @@ tags:
   - name: "Reports"
   - name: "Plans and payments"
   - name: "Featured and analytics"
+  - name: "Marketplace"
+  - name: "Owner listings"
+  - name: "Users and communication"
 security:
   - cookie: []
   - bearer: []
@@ -1633,6 +1636,724 @@ paths:
         "401":
           $ref: "#/components/responses/Error"
         "403":
+          $ref: "#/components/responses/Error"
+  "/properties":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Search public listings with filters, sorting and pages"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Owner listings"
+      summary: "Create a draft (fields: docs/API-PROPERTIES.md)"
+      description: "Needs: owner."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/map":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Search inside map bounds"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/map/markers":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Map markers"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/featured":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Featured listings"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/smart-search":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Search with a sentence (q)"
+      description: "No sign-in needed."
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/mine":
+    get:
+      tags:
+        - "Owner listings"
+      summary: "My listings"
+      description: "Needs: owner."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/mine/summary":
+    get:
+      tags:
+        - "Owner listings"
+      summary: "Totals and plan usage"
+      description: "Needs: owner."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/mine/{id}":
+    get:
+      tags:
+        - "Owner listings"
+      summary: "One of my listings"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/mine/{id}/price-history":
+    get:
+      tags:
+        - "Owner listings"
+      summary: "Price history of my listing"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Details of a public listing"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      tags:
+        - "Owner listings"
+      summary: "Change a listing; it returns to draft"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Owner listings"
+      summary: "Archive a listing"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/availability":
+    patch:
+      tags:
+        - "Owner listings"
+      summary: "Mark as available, sold or rented"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                availability:
+                  type: "string"
+              required:
+                - "availability"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/submit":
+    post:
+      tags:
+        - "Owner listings"
+      summary: "Send for review"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/price-history":
+    get:
+      tags:
+        - "Marketplace"
+      summary: "Price history of a public listing"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/views":
+    post:
+      tags:
+        - "Marketplace"
+      summary: "Count a view"
+      description: "No sign-in needed."
+      security: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/images":
+    post:
+      tags:
+        - "Owner listings"
+      summary: "Upload photos (multipart; see docs/API-PROPERTIES.md)"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/images/order":
+    patch:
+      tags:
+        - "Owner listings"
+      summary: "Change the photo order"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/images/{imageId}/cover":
+    patch:
+      tags:
+        - "Owner listings"
+      summary: "Choose the cover photo"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - name: "imageId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/properties/{id}/images/{imageId}":
+    delete:
+      tags:
+        - "Owner listings"
+      summary: "Delete a photo"
+      description: "Needs: owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - name: "imageId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/favorites":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "Saved properties"
+      description: "Needs: customer."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/favorites/ids":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "IDs of saved properties"
+      description: "Needs: customer."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/favorites/{id}":
+    put:
+      tags:
+        - "Users and communication"
+      summary: "Save a property"
+      description: "Needs: customer."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Users and communication"
+      summary: "Remove a saved property"
+      description: "Needs: customer."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/saved-searches":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "Saved searches"
+      description: "Needs: customer."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Users and communication"
+      summary: "Save a search"
+      description: "Needs: customer."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                filters:
+                  type: "object"
+              required:
+                - "name"
+                - "filters"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/saved-searches/{id}":
+    patch:
+      tags:
+        - "Users and communication"
+      summary: "Switch alerts on or off"
+      description: "Needs: customer."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                alerts_enabled:
+                  type: "boolean"
+              required:
+                - "alerts_enabled"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - "Users and communication"
+      summary: "Delete a saved search"
+      description: "Needs: customer."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/appointments":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "My viewings"
+      description: "Needs: customer or owner."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Users and communication"
+      summary: "Request a viewing"
+      description: "Needs: customer."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                property_id:
+                  type: "integer"
+                starts_at:
+                  type: "string"
+              required:
+                - "property_id"
+                - "starts_at"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/appointments/{id}":
+    patch:
+      tags:
+        - "Users and communication"
+      summary: "Confirm, reject, cancel or complete a viewing"
+      description: "Needs: customer or owner."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                status:
+                  type: "string"
+              required:
+                - "status"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/conversations":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "My conversations"
+      description: "Needs: customer or owner."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Users and communication"
+      summary: "Contact the owner of a listing"
+      description: "Needs: customer."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                property_id:
+                  type: "integer"
+              required:
+                - "property_id"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/conversations/{id}/messages":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "Messages, oldest first"
+      description: "Needs: member of the conversation."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - "Users and communication"
+      summary: "Send a message"
+      description: "Needs: member of the conversation."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                body:
+                  type: "string"
+              required:
+                - "body"
+      responses:
+        "201":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/conversations/{id}/read":
+    patch:
+      tags:
+        - "Users and communication"
+      summary: "Mark messages as read"
+      description: "Needs: member of the conversation."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/notifications":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "My notifications"
+      description: "Needs: signed-in user."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      tags:
+        - "Users and communication"
+      summary: "Mark all as read"
+      description: "Needs: signed-in user."
+      parameters:
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/notifications/unread":
+    get:
+      tags:
+        - "Users and communication"
+      summary: "Unread counters"
+      description: "Needs: signed-in user."
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
+          $ref: "#/components/responses/Error"
+  "/notifications/{id}":
+    patch:
+      tags:
+        - "Users and communication"
+      summary: "Mark one as read"
+      description: "Needs: signed-in user."
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+        - $ref: "#/components/parameters/Csrf"
+      responses:
+        "200":
+          $ref: "#/components/responses/Success"
+        default:
           $ref: "#/components/responses/Error"
 components:
   securitySchemes:
