@@ -30,6 +30,15 @@ export const errorHandler: ErrorRequestHandler = (
         return;
     }
 
+    // Broken encoding in the address, such as /properties/%E0
+    if (error instanceof URIError) {
+        res.status(400).json({
+            success: false,
+            message: "Invalid URL",
+        });
+        return;
+    }
+
     if (error?.name === "MulterError") {
         res.status(400).json({
             success: false,

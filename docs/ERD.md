@@ -2,16 +2,18 @@
 
 PostgreSQL 17, 20 tables. The source of truth is [`database/migrations/001_initial_schema.sql`](../database/migrations/001_initial_schema.sql); this page is drawn from it. GitHub shows the diagram.
 
-## Which tables the application in `dev` uses
+## Which tables each feature uses
 | Used by a feature | Tables |
 |---|---|
 | Accounts, sign-in, profile | `users` |
 | Reference data | `countries`, `cities`, `property_types`, `amenities` |
-| Moderation and reports | `properties`, `property_images`, `reports`, `notifications` |
+| Listings | `properties`, `property_images`, `property_amenities`, `property_price_history` |
+| Moderation and reports | `properties`, `reports`, `notifications` |
+| Customers | `favorites`, `saved_searches`, `appointments`, `conversations`, `messages`, `notifications` |
 | Plans and payments | `subscription_plans`, `subscriptions`, `payments` |
-| Analytics | `property_views` |
+| Views and analytics | `property_views` |
 
-`property_price_history` is filled by a database trigger. The other tables (`property_amenities`, `favorites`, `appointments`, `conversations`, `messages`, `saved_searches`) exist in the schema, but **no feature in `dev` uses them yet**. Creating listings, uploading photos and recording views are on the unmerged `hamza` branch.
+`property_price_history` is filled by a database trigger.
 
 ## Rules the database enforces
 - One active subscription per owner, and one successful payment per subscription.

@@ -56,9 +56,10 @@ app.use(
 
 app.use(cookieParser());
 
+// Only avatars are public. Property photos go through /api/v1/media, which checks who may see them.
 app.use(
-    "/uploads",
-    express.static(path.resolve(__dirname, "../uploads"), {
+    "/uploads/avatars",
+    express.static(path.resolve(__dirname, "../uploads/avatars"), {
         dotfiles: "deny",
         index: false,
         setHeaders: (res) => {

@@ -77,3 +77,10 @@ export const csrfProtection = (
     // Continue if CSRF validation succeeds
     next();
 };
+
+/**
+ * For the few public endpoints that guests may also use. CSRF protects a signed-in session;
+ * a request without the session cookie has none, so there is nothing to protect.
+ */
+export const csrfForSignedIn: typeof csrfProtection = (req, res, next) =>
+    req.cookies?.accessToken ? csrfProtection(req, res, next) : next();

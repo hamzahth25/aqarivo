@@ -5,9 +5,12 @@ Behaviour notes by feature. The machine-readable reference for every endpoint is
 Base URL: `/api/v1`. JSON only. Success: `{ "success": true, "data": ..., "meta"?: ... }`.
 Error: `{ "success": false, "message": "...", "code"?: "...", "errors"?: [{ "field", "message" }] }`.
 
-## Authentication (stand-in until the Auth module lands)
+The marketplace (properties, photos, search) has its own page: [API-PROPERTIES.md](API-PROPERTIES.md).
 
-Send `Authorization: Bearer <JWT>` (or the `token` cookie). The JWT is signed with `JWT_SECRET` (HS256) and carries the user id in `sub`.
+## Authentication
+
+`POST /auth/login` sets two cookies: `accessToken` (HttpOnly) and `csrfToken`. Browsers send the second one back in the header
+`X-CSRF-Token` with every POST, PUT, PATCH and DELETE. Other clients can send `Authorization: Bearer <JWT>` without a CSRF token.
 The user is re-read from the database on every request, so a suspension takes effect immediately.
 
 | Status | Code | Meaning |
@@ -217,6 +220,34 @@ Every payment, newest first: `id, amount, currency, status, paid_at, created_at,
 ### Pagination
 `meta` of `GET /admin/users`, `/admin/properties`, `/admin/reports` and `/admin/payments` now also has `total_pages` (at least 1).
 
+## Favorites, saved searches, viewings, messages and notifications
+
+Everyone sees only their own data. Another user's item answers 404.
+
+| Method | Path | Who | What it does |
+|---|---|---|---|
+| GET | `/favorites`, `/favorites/ids` | customer | Saved properties that are public now; only their IDs |
+| PUT, DELETE | `/favorites/:id` | customer | Save or remove a property. Repeating it changes nothing. |
+| GET, POST | `/saved-searches` | customer | List; save `{ "name", "filters" }`, up to 30 |
+| PATCH, DELETE | `/saved-searches/:id` | customer | `{ "alerts_enabled": false }`; delete |
+| GET | `/appointments` | customer, owner | My requests, or requests for my properties |
+| POST | `/appointments` | customer | `{ "property_id", "starts_at", "note"? }` for a 30-minute viewing |
+| PATCH | `/appointments/:id` | customer, owner | `{ "status" }`, see below |
+| GET | `/conversations` | customer, owner | My conversations with the last message and the unread count |
+| POST | `/conversations` | customer | `{ "property_id" }`. Returns the existing conversation if there is one. |
+| GET, POST | `/conversations/:id/messages` | both members | `?limit=50&before=<message id>`; send `{ "body" }` |
+| PATCH | `/conversations/:id/read` | both members | Mark the other person's messages as read |
+| GET | `/notifications`, `/notifications/unread` | signed in | My notifications, newest first; unread counters |
+| PATCH | `/notifications/:id`, `/notifications` | signed in | Mark one or all as read |
+
+- `filters` are the search parameters of `GET /properties` as text, for example `{ "listing_type": "rent" }`.
+- Viewing: `pending` → `confirmed` or `rejected` (owner) → `completed` (owner, after it ended). Both sides can cancel a confirmed viewing.
+- 409 codes: `ALREADY_REQUESTED`, `TIME_TAKEN` (another viewing is confirmed then), `INVALID_TRANSITION`, `RECIPIENT_UNAVAILABLE`, `SEARCH_LIMIT`, `OWN_PROPERTY`.
+- Limit: 60 changes per account in one minute.
+
+**Live updates.** The website opens a Socket.IO connection (WebSocket only) with the session cookie. Events: `message`
+(`{ "conversationId" }`), `appointment` and `notification`. They carry no content; load it through the API.
+
 ## Security, deployment and final QA (AQR-66)
 
 ### What the automated tests check
@@ -228,7 +259,7 @@ Every payment, newest first: `id, amount, currency, status, paid_at, created_at,
 ### Deployment checklist
 - `NODE_ENV=production` and HTTPS. Cookies are only marked `Secure` in production.
 - Serve the frontend and the API under **one site** (for example a reverse proxy that serves `/api` from the same host). The frontend reads the `csrfToken` cookie, which it cannot do if the API is on an unrelated domain.
-- Behind a reverse proxy, the login rate limit sees the proxy address for everyone. Set Express `trust proxy` for that proxy before going live.
+- In production Express trusts one proxy hop, so rate limits see the visitor's address. The proxy must also pass WebSocket connections on `/socket.io`.
 - New long random `JWT_SECRET`, `CSRF_SECRET` and database password, set in the host's secret settings, never committed.
 - `FRONTEND_ORIGIN` = the public frontend URL; build the frontend with `VITE_API_URL=<public API URL>/api/v1`.
 - Stripe stays in test mode. Register `<API URL>/api/v1/payments/webhook` in Stripe and copy its `whsec_` secret.
