@@ -92,6 +92,13 @@ describe("viewings", () => {
     });
 });
 
+describe("first page load", () => {
+    it("does not wait for styles from another website", () => {
+        const html = readFileSync(resolve(process.cwd(), "index.html"), "utf-8");
+        expect(html).not.toMatch(/<link[^>]*rel="stylesheet"/);
+    });
+});
+
 describe("marketplace theme", () => {
     it("keeps light-dark() colours on .market, where color-scheme is set", () => {
         // On :root they work in development, but the production build loses them
