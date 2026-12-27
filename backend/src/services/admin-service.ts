@@ -1,6 +1,8 @@
 import { pool } from "../config/database";
 import { AppError } from "../utils/apiResponse";
+import { sendToUser } from "../realtime/socket";
 import { inTransaction } from "../utils/transaction";
+import { sendListingAlerts } from "./listingAlerts-service";
 
 // ───────────────────── Moderation rules (pure, unit-tested) ─────────────────────
 /**
@@ -338,7 +340,9 @@ export async function moderateProperty(
     action: ModerationAction,
     note: string | null
 ) {
-    return inTransaction(async (client) => {
+    const notified = new Set<number>();
+
+    const saved = await inTransaction(async (client) => {
         // Lock the row so two admins cannot act on the same listing at once.
         const found = await client.query<ModerationState & { owner_id: number }>(
             `SELECT owner_id, status, reviewed_by, reviewed_at, review_note,
@@ -391,8 +395,17 @@ export async function moderateProperty(
                     }),
                 ]
             );
+            notified.add(current.owner_id);
+        }
+
+        // The listing just became public: tell the customers who are waiting for it.
+        if (action === "approve") {
+            for (const userId of await sendListingAlerts(client, updated.rows[0])) notified.add(userId);
         }
 
         return updated.rows[0];
     });
+
+    for (const userId of notified) sendToUser(userId, "notification");
+    return saved;
 }

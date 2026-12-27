@@ -36,9 +36,9 @@ export const viewLimiter = rateLimit({
     message: { ...tooManyRequests, message: "This view was already counted." }
 });
 
-// Signed-in owners: counted per account, so an office sharing one
+// Signed-in users: counted per account, so an office sharing one
 // internet connection is not blocked. Use after authenticate.
-const createOwnerLimiter = (limit: number) => rateLimit({
+const createAccountLimiter = (limit: number) => rateLimit({
     windowMs: ONE_MINUTE,
     limit,
     standardHeaders: true,
@@ -47,8 +47,10 @@ const createOwnerLimiter = (limit: number) => rateLimit({
     message: tooManyRequests
 });
 
-export const ownerChangeLimiter = createOwnerLimiter(60);
-export const imageUploadLimiter = createOwnerLimiter(12);
+export const ownerChangeLimiter = createAccountLimiter(60);
+export const imageUploadLimiter = createAccountLimiter(12);
+// Favorites, saved searches, viewings and messages
+export const memberChangeLimiter = createAccountLimiter(60);
 
 // AI requests can cost money. Over the limit, search continues without AI.
 export const aiLimiter = rateLimit({

@@ -42,12 +42,8 @@ function readToken(
 }
 
 // Verify the token and load the current user from the database.
-export const authenticate: RequestHandler = async (req, _res, next) => {
-    const token = readToken(
-        req.headers.authorization,
-        req.cookies?.accessToken ?? req.cookies?.token
-    );
-
+// Also used by the live-update connection (realtime/socket.ts).
+export async function findUserByToken(token: string | null | undefined): Promise<AuthUser> {
     if (!token) {
         throw new AppError(
             401,
@@ -115,12 +111,19 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
         );
     }
 
-    req.user = {
+    return {
         id: user.id,
         role: user.role,
         fullName: user.full_name,
         email: user.email,
     };
+}
+
+export const authenticate: RequestHandler = async (req, _res, next) => {
+    req.user = await findUserByToken(readToken(
+        req.headers.authorization,
+        req.cookies?.accessToken ?? req.cookies?.token
+    ));
 
     next();
 };

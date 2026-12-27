@@ -1,5 +1,6 @@
 import { pool } from "../config/database";
 import type { DiscoveryQuery, MapQuery } from "../validators/discovery.validator";
+import type { Db } from "../utils/transaction";
 import { PUBLIC_LISTING } from "./propertyVisibility";
 
 const SORT_ORDERS = {
@@ -68,7 +69,9 @@ export async function supportsCurrency(currency: string) {
     return result.rowCount === 1;
 }
 
-export async function findPublicProperties(
+// Turns the filters into SQL conditions. Search, map and saved-search alerts
+// share it, so an alert always agrees with the search results.
+function buildConditions(
     query: DiscoveryQuery | MapQuery,
     onlyWithCoordinates = false
 ) {
@@ -130,7 +133,36 @@ export async function findPublicProperties(
         ) = ${bind(query.amenity_ids.length)}`);
     }
 
-    const where = conditions.join(" AND ");
+    return { where: conditions.join(" AND "), values, bind };
+}
+
+// Is this one listing public, and does it match the filters?
+export async function matchesListing(db: Db, query: DiscoveryQuery, propertyId: number) {
+    const { where, values, bind } = buildConditions(query);
+    const result = await db.query(
+        `SELECT 1 ${TABLES} WHERE ${where} AND p.id = ${bind(propertyId)}`,
+        values
+    );
+
+    return result.rowCount === 1;
+}
+
+// The cards of these listings, without those that are no longer public
+export async function findPublicCards(ids: number[]) {
+    const result = await pool.query(
+        `SELECT ${CARD_COLUMNS} ${TABLES} ${COVER_IMAGE}
+         WHERE ${PUBLIC_LISTING} AND p.id = ANY($1::int[])`,
+        [ids]
+    );
+
+    return result.rows;
+}
+
+export async function findPublicProperties(
+    query: DiscoveryQuery | MapQuery,
+    onlyWithCoordinates = false
+) {
+    const { where, values, bind } = buildConditions(query, onlyWithCoordinates);
     const { page, limit, sort } = query;
 
     const count = await pool.query<{ total: number }>(

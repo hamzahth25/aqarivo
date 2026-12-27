@@ -11,6 +11,11 @@ import analyticsRoutes from "./analytics-routes";
 import { adminReportRoutes, reportRoutes } from "./reports.routes";
 import authRoutes from "./auth-routes";
 import profileRoutes from "./profile-routes";
+import favoriteRoutes from "./favorites-routes";
+import savedSearchRoutes from "./savedSearches-routes";
+import appointmentRoutes from "./appointments-routes";
+import conversationRoutes from "./conversations-routes";
+import notificationRoutes from "./notifications-routes";
 import propertiesRouter from "./properties.routes";
 import propertyImagesRouter from "./propertyImages.routes";
 import mediaRouter from "./media.routes";
@@ -30,6 +35,13 @@ router.use(analyticsRoutes);
 router.use("/auth", authRoutes);
 router.use("/profile", profileRoutes);
 router.use("/admin", adminRoutes);
+
+// Users and communication (Developer 2)
+router.use("/favorites", favoriteRoutes);
+router.use("/saved-searches", savedSearchRoutes);
+router.use("/appointments", appointmentRoutes);
+router.use("/conversations", conversationRoutes);
+router.use("/notifications", notificationRoutes);
 
 // Marketplace (Developer 1). Each change route adds authenticate and csrfProtection itself.
 router.use("/properties", propertyImagesRouter);

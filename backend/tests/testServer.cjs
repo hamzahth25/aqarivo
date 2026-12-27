@@ -73,6 +73,9 @@ exports.startTestServer = async () => {
         server = require("../src/app.ts").default.listen(0, "127.0.0.1");
         await once(server, "listening");
 
+        // Live updates, as in server.ts
+        require("../src/realtime/socket.ts").attachRealtime(server);
+
         const url = "http://127.0.0.1:" + server.address().port + "/api/v1";
         return { pool, url, uploads, stop };
     } catch (error) {
