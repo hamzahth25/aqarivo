@@ -128,7 +128,7 @@ export function Filters({ params }: { params: URLSearchParams }) {
             placeholder={t('City, address or keyword', 'المدينة أو العنوان أو كلمة')}
           />
         </label>
-        <label className="field">
+        <label className="searchField">
           <House />
           <span>
             {t('Property Type', 'نوع العقار')}
@@ -143,7 +143,7 @@ export function Filters({ params }: { params: URLSearchParams }) {
             </select>
           </span>
         </label>
-        <div className="field">
+        <div className="searchField">
           <Layers />
           {numberInput('max_price', t('Max price', 'السعر الأعلى'), '.001')}
         </div>

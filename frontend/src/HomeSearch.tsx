@@ -42,7 +42,7 @@ export function HomeSearch() {
             </button>
           ))}
         </div>
-        <label className="field">
+        <label className="searchField">
           <MapPin />
           <span>
             {t('Location', 'الموقع')}
@@ -52,7 +52,7 @@ export function HomeSearch() {
             </select>
           </span>
         </label>
-        <label className="field">
+        <label className="searchField">
           <House />
           <span>
             {t('Property Type', 'نوع العقار')}
@@ -62,7 +62,7 @@ export function HomeSearch() {
             </select>
           </span>
         </label>
-        <div className="field">
+        <div className="searchField">
           <Layers />
           <label>
             {renting ? t('USD / month', 'دولار / شهر') : t('Max price · USD', 'أقصى سعر · دولار')}

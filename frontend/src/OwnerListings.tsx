@@ -20,7 +20,7 @@ interface OwnerSummary {
   total: number
   published: number
   pending: number
-  // Archived listings do not count toward the plan limit
+  // Only pending and approved listings count toward the plan limit
   used_listings: number
   total_views: number
   // Views in the last 30 days

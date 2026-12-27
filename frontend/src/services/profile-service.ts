@@ -37,7 +37,7 @@ export function avatarUrl(value: string | null | undefined): string | null {
     if (!value) return null;
     if (/^https?:\/\//i.test(value)) return value;
 
-    const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:5000/api/v1";
+    const apiUrl = import.meta.env.VITE_API_URL ?? "/api/v1";
     const origin = apiUrl.replace(/\/api\/v1\/?$/, "");
     return `${origin}${value.startsWith("/") ? value : `/${value}`}`;
 }

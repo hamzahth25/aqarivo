@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 
 import AdminDashboard from "../pages/admin/AdminDashboard";
 import ManageProperties from "../pages/admin/ManageProperties";
@@ -15,8 +15,23 @@ import Register from "../pages/Register";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../context/useAuth";
 import Profile from "../pages/Profile";
+import MarketLayout from "../MarketLayout";
+import Owner from "../Owner";
+import { Home } from "../Home";
+import { Explore } from "../Explore";
+import { Details } from "../Details";
+import { OwnerListings } from "../OwnerListings";
+import { PropertyEditor } from "../PropertyEditor";
+import { PropertyManager } from "../PropertyManager";
 
-function RootRedirect() {
+// A new key resets the page state when moving from one listing to another
+function PropertyDetails() {
+    const { id } = useParams();
+    return <Details key={id} />;
+}
+
+/** Sends a signed-in user to the dashboard for their role. */
+function DashboardRedirect() {
     const { isAuthenticated, loading, user } = useAuth();
 
     if (loading) {
@@ -34,11 +49,18 @@ function RootRedirect() {
     return <Navigate to="/admin" replace />;
 }
 
-/** Business & Administration routes. Other modules add their own routes here. */
+/** All application routes. The marketplace pages are public; dashboards need a role. */
 export default function AppRoutes() {
     return (
         <Routes>
-            <Route path="/" element={<RootRedirect />} />
+            {/* Public marketplace (Developer 1): no sign-in needed */}
+            <Route element={<MarketLayout />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/properties" element={<Explore />} />
+                <Route path="/properties/:id" element={<PropertyDetails />} />
+            </Route>
+
+            <Route path="/dashboard" element={<DashboardRedirect />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
 
@@ -59,6 +81,12 @@ export default function AppRoutes() {
                 <Route path="/owner/subscription" element={<Subscriptions />} />
                 <Route path="/owner/featured" element={<FeaturedProperties />} />
                 <Route path="/owner/analytics" element={<OwnerAnalytics />} />
+                <Route element={<Owner />}>
+                    <Route path="/owner" element={<OwnerListings />} />
+                    <Route path="/owner/new" element={<PropertyEditor />} />
+                    <Route path="/owner/:id" element={<PropertyManager />} />
+                    <Route path="/owner/:id/edit" element={<PropertyManager edit />} />
+                </Route>
             </Route>
 
             <Route path="/calculators/mortgage" element={<MortgageCalculator />} />

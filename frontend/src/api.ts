@@ -1,6 +1,8 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import axios, { type AxiosRequestConfig } from 'axios'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
+import { api } from './services/api'
 
 void i18n.use(initReactI18next).init({
   lng: localStorage.getItem('i18nextLng') === 'ar' ? 'ar' : 'en',
@@ -26,6 +28,16 @@ export function useLocale() {
         ? t(' / year', ' / سنة')
         : '')
   return { ar, t, name, money, i18n }
+}
+
+// Keeps <html dir> and <html lang> in step with the chosen language
+export function useDocumentLocale() {
+  const { ar } = useLocale()
+  useEffect(() => {
+    document.documentElement.dir = ar ? 'rtl' : 'ltr'
+    document.documentElement.lang = ar ? 'ar' : 'en'
+    localStorage.setItem('i18nextLng', ar ? 'ar' : 'en')
+  }, [ar])
 }
 
 export interface Option {
@@ -101,32 +113,28 @@ export class ApiError extends Error {
   code?: string
 }
 
-// Every API call goes through here, so errors always become an ApiError
-export async function request<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
-  const res = await fetch('/api/v1/' + path, { credentials: 'include', ...init })
-  const body = await res.json().catch(() => null)
-  if (!res.ok || !body?.success) {
-    const error = new ApiError(body?.message || 'Service unavailable')
-    error.status = res.status
-    error.code = body?.code
+// Every API call uses the shared Axios client, so errors always become an ApiError.
+// The client sends the session cookies and adds the CSRF header to changes.
+export async function request<T>(path: string, config?: AxiosRequestConfig): Promise<Reply<T>> {
+  try {
+    const response = await api.request<Reply<T>>({ url: path, ...config })
+    return response.data
+  } catch (err) {
+    if (axios.isCancel(err)) throw err
+    const response = axios.isAxiosError(err) ? err.response : undefined
+    const error = new ApiError(response?.data?.message || 'Service unavailable')
+    error.status = response?.status ?? 0
+    error.code = response?.data?.code
     throw error
   }
-  return body
 }
 
-// Changes (POST, PUT, PATCH, DELETE) need a fresh CSRF token in the header
-export async function mutate(path: string, method: string, body?: object) {
-  const { data } = await request<{ csrf_token: string }>('auth/csrf')
-  const headers = new Headers({ 'X-CSRF-Token': data.csrf_token })
-  if (!(body instanceof FormData)) headers.set('Content-Type', 'application/json')
-  return request<{ id: number }>(path, {
-    method,
-    headers,
-    body: body instanceof FormData ? body : JSON.stringify(body),
-  })
+// Changes (POST, PUT, PATCH, DELETE). Axios sends FormData as a file upload and objects as JSON.
+export function mutate(path: string, method: string, body?: object) {
+  return request<{ id: number }>(path, { method, data: body })
 }
 
-// Count one view for each listing in this browser tab
+// Count one view for each listing in this browser tab.
 export function recordView(id: number) {
   const key = 'viewed:' + id
   if (sessionStorage.getItem(key)) return
@@ -153,8 +161,8 @@ export function useApi<T>(path: string, revision = 0) {
 }
 
 export function useOptions() {
-  const countries = useApi<Option[]>('locations/countries')
-  const cities = useApi<Option[]>('locations/cities')
+  const countries = useApi<Option[]>('countries')
+  const cities = useApi<Option[]>('cities')
   const types = useApi<Option[]>('property-types')
   const amenities = useApi<Option[]>('amenities')
   return {
