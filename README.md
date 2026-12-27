@@ -119,4 +119,9 @@ npm run build     # in backend/ and in frontend/
 | Mohammad Alhanafi | Developer 2: Users and communication | Authentication, roles, CSRF, login limit, ownership checks, profile and avatar |
 | Tarek Al Abed | Developer 3: Business and administration | Admin, reports, reference data, plans, Stripe, featured listings, analytics, calculators, PWA and themes, security tests, deployment setup, documentation |
 
+**Final integration (December 2026).** These parts were not built in the members' own branches. They were added while
+the three modules were joined on `integration/final-delivery`, in commits made by Hamza: favorites, saved searches and
+alerts, comparison, viewings, messages, notifications and live updates; Arabic on the team pages; the demo database;
+and the fixes listed in that branch's history.
+
 Work is tracked in Jira (project AQR) with one branch and pull request per task into `dev`.

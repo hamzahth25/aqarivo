@@ -4,6 +4,10 @@ For the team: which part is shared, where it lives, and which rule it follows.
 
 ## Who owns what
 
+This shows who is responsible for each area, not who wrote every part. Favorites, saved searches, comparison, viewings,
+messages and notifications belong to Hanfi's module but were built during the final integration; see the
+[README](../README.md#team).
+
 | Area | Owner |
 |---|---|
 | Properties, photos, search, map, smart search, tours, price history, views, owner listings, homepage | Hamza |
