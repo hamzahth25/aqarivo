@@ -4,6 +4,7 @@ import { resetReview } from "../repositories/properties.repository";
 import { AppError } from "../utils/apiResponse";
 import { ownerTransaction, requireEditableProperty } from "./properties.service";
 import * as storage from "./storage.service";
+import { assertListingQuota } from "./subscriptions-service";
 
 const MAX_IMAGES = 20;
 
@@ -180,6 +181,9 @@ export const submitForReview = (ownerId: number, propertyId: number) =>
         if (!property.has_coordinates) {
             throw new AppError(400, "Property coordinates are required", "LOCATION_REQUIRED");
         }
+
+        // Drafts are free. A listing uses the plan's quota from the moment it is submitted.
+        await assertListingQuota(client, ownerId);
 
         return resetReview(client, propertyId, "pending");
     });

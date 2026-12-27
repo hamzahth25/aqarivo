@@ -73,18 +73,6 @@ export const requireEditableProperty = async (
 
 export const createProperty = (ownerId: number, data: PropertyInput) =>
     ownerTransaction(ownerId, async client => {
-        const limit = await repository.getListingLimit(client, ownerId);
-
-        if (limit === null) {
-            throw new AppError(500, "Listing plan is not configured");
-        }
-
-        const count = await repository.countOwnerProperties(client, ownerId);
-
-        if (count >= limit) {
-            throw new AppError(409, "Property listing limit reached", "LISTING_LIMIT");
-        }
-
         await validateReferences(client, data);
 
         const property = await repository.insertProperty(client, ownerId, data);

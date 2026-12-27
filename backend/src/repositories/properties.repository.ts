@@ -37,7 +37,7 @@ const CURRENT_PLAN = `
     ORDER BY s.id NULLS LAST
     LIMIT 1`;
 
-// Lock the owner so two requests cannot pass the listing limit together.
+// Lock the owner so two changes to the same owner's listings take turns.
 // NO KEY still lets an admin add a notification for this owner. A full
 // FOR UPDATE lock blocked that and caused a deadlock during moderation.
 export const lockOwner = async (
@@ -55,35 +55,6 @@ export const lockOwner = async (
     );
 
     return result.rowCount === 1;
-};
-
-// Retrieve the active subscription limit or free plan limit
-export const getListingLimit = async (
-    client: PoolClient,
-    ownerId: number
-) => {
-    const result = await client.query<{ listing_limit: number }>(
-        CURRENT_PLAN,
-        [ownerId]
-    );
-
-    return result.rows[0]?.listing_limit ?? null;
-};
-
-// Count all non-archived listings
-export const countOwnerProperties = async (
-    client: PoolClient,
-    ownerId: number
-) => {
-    const result = await client.query<{ total: number }>(
-        `SELECT COUNT(*)::int AS total
-         FROM properties
-         WHERE owner_id = $1
-           AND status <> 'archived'`,
-        [ownerId]
-    );
-
-    return result.rows[0].total;
 };
 
 // Validate reference IDs and supported currencies
@@ -300,7 +271,8 @@ export const findOwnerSummary = async (ownerId: number) => {
                        WHERE status = 'approved' AND availability = 'available'
                    )::int AS published,
                    COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
-                   COUNT(*) FILTER (WHERE status <> 'archived')::int AS used_listings
+                   -- The same rule as getUsage in subscriptions-service.ts
+                   COUNT(*) FILTER (WHERE status IN ('pending', 'approved'))::int AS used_listings
             FROM properties
             WHERE owner_id = $1
          ) totals

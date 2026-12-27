@@ -5,10 +5,33 @@ import sharp from "sharp";
 
 import { AppError } from "../utils/apiResponse";
 
-const storageDirectory = () => path.resolve(
-    process.env.LOCAL_STORAGE_DIR?.trim() ||
-    path.join(process.cwd(), "uploads", "properties")
-);
+// backend/uploads is shared publicly (profile avatars). Property photos stay
+// outside it, so they are only sent by /api/v1/media after its access check.
+const PUBLIC_UPLOADS = path.resolve(__dirname, "../../uploads");
+
+const isInside = (folder: string, parent: string) => {
+    const relative = path.relative(parent, folder);
+    return relative === "" ||
+        (!relative.startsWith("..") && !path.isAbsolute(relative));
+};
+
+const storageDirectory = () => {
+    const directory = path.resolve(
+        process.env.LOCAL_STORAGE_DIR?.trim() ||
+        path.join(process.cwd(), "storage", "properties")
+    );
+
+    if (isInside(directory, PUBLIC_UPLOADS)) {
+        throw new Error(
+            "LOCAL_STORAGE_DIR must not be inside the public uploads folder"
+        );
+    }
+
+    return directory;
+};
+
+// Stop at startup instead of saving photos to a public folder
+storageDirectory();
 
 // "small" is a light copy for cards and thumbnails
 export type ImageSize = "full" | "small";

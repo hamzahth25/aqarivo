@@ -11,6 +11,9 @@ import analyticsRoutes from "./analytics-routes";
 import { adminReportRoutes, reportRoutes } from "./reports.routes";
 import authRoutes from "./auth-routes";
 import profileRoutes from "./profile-routes";
+import propertiesRouter from "./properties.routes";
+import propertyImagesRouter from "./propertyImages.routes";
+import mediaRouter from "./media.routes";
 
 const router = Router();
 
@@ -27,6 +30,11 @@ router.use(analyticsRoutes);
 router.use("/auth", authRoutes);
 router.use("/profile", profileRoutes);
 router.use("/admin", adminRoutes);
+
+// Marketplace (Developer 1). Each change route adds authenticate and csrfProtection itself.
+router.use("/properties", propertyImagesRouter);
+router.use("/properties", propertiesRouter);
+router.use("/media", mediaRouter);
 
 router.get("/health", async (_req, res) => {
     try {

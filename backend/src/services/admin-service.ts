@@ -1,7 +1,6 @@
-import type { PoolClient } from "pg";
-
 import { pool } from "../config/database";
 import { AppError } from "../utils/apiResponse";
+import { inTransaction } from "../utils/transaction";
 
 // ───────────────────── Moderation rules (pure, unit-tested) ─────────────────────
 /**
@@ -140,22 +139,6 @@ function invalidTransition(status: PropertyStatus, action: ModerationAction): Ap
 /** Escape LIKE wildcards so a search for "50%" does not match everything. */
 function likePattern(term: string): string {
     return `%${term.replace(/[\\%_]/g, "\\$&")}%`;
-}
-
-async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await pool.connect();
-
-    try {
-        await client.query("BEGIN");
-        const result = await work(client);
-        await client.query("COMMIT");
-        return result;
-    } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-    } finally {
-        client.release();
-    }
 }
 
 // ───────────────────────────── Users ─────────────────────────────

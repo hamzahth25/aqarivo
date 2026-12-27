@@ -26,3 +26,6 @@ Thumbs.db
 uploads/
 
 /backend/uploads/
+
+# Private property photos (served only by /api/v1/media)
+/backend/storage/
