@@ -39,10 +39,26 @@ const OWNER_ROUTES: Route[] = [
     ["GET", "/subscriptions/me"], ["POST", "/subscriptions/checkout"], ["GET", "/payments"],
     ["GET", "/featured-properties/mine"], ["POST", "/featured-properties"], ["DELETE", "/featured-properties/1"],
     ["GET", "/owner/analytics"],
+    ["GET", "/properties/mine"], ["GET", "/properties/mine/summary"], ["GET", "/properties/mine/1"], ["GET", "/properties/mine/1/price-history"],
+    ["POST", "/properties"], ["PUT", "/properties/1"], ["DELETE", "/properties/1"], ["PATCH", "/properties/1/availability"],
+    ["POST", "/properties/1/submit"], ["POST", "/properties/1/images"], ["PATCH", "/properties/1/images/order"],
+    ["PATCH", "/properties/1/images/1/cover"], ["DELETE", "/properties/1/images/1"],
 ];
-const SIGNED_IN_ROUTES: Route[] = [["POST", "/reports"]];
+const CUSTOMER_ROUTES: Route[] = [
+    ["GET", "/favorites"], ["GET", "/favorites/ids"], ["PUT", "/favorites/1"], ["DELETE", "/favorites/1"],
+    ["GET", "/saved-searches"], ["POST", "/saved-searches"], ["PATCH", "/saved-searches/1"], ["DELETE", "/saved-searches/1"],
+    ["POST", "/appointments"], ["POST", "/conversations"],
+];
+const CUSTOMER_AND_OWNER_ROUTES: Route[] = [
+    ["GET", "/appointments"], ["PATCH", "/appointments/1"], ["GET", "/conversations"],
+    ["GET", "/conversations/1/messages"], ["POST", "/conversations/1/messages"], ["PATCH", "/conversations/1/read"],
+];
+const SIGNED_IN_ROUTES: Route[] = [
+    ["POST", "/reports"],
+    ["GET", "/notifications"], ["GET", "/notifications/unread"], ["PATCH", "/notifications"], ["PATCH", "/notifications/1"],
+];
 
-const ALL = [...ADMIN_ROUTES, ...OWNER_ROUTES, ...SIGNED_IN_ROUTES];
+const ALL = [...ADMIN_ROUTES, ...OWNER_ROUTES, ...CUSTOMER_ROUTES, ...CUSTOMER_AND_OWNER_ROUTES, ...SIGNED_IN_ROUTES];
 const writes = (routes: Route[]) => routes.filter(([method]) => method !== "GET");
 
 describe.skipIf(!dbReady)("security (database)", () => {
@@ -113,6 +129,13 @@ describe.skipIf(!dbReady)("security (database)", () => {
             }
         });
 
+        it("keeps customer routes for customers only", async () => {
+            for (const role of ["owner", "admin"]) {
+                expect(await statuses(CUSTOMER_ROUTES, bearer(role))).toEqual(all(CUSTOMER_ROUTES, 403));
+            }
+            expect(await statuses(CUSTOMER_AND_OWNER_ROUTES, bearer("admin"))).toEqual(all(CUSTOMER_AND_OWNER_ROUTES, 403));
+        });
+
         it("refuses suspended accounts everywhere", async () => {
             expect(await statuses(ALL, bearer("suspended-admin"))).toEqual(all(ALL, 403));
             expect(await statuses(OWNER_ROUTES, bearer("suspended-owner"))).toEqual(all(OWNER_ROUTES, 403));
@@ -122,7 +145,8 @@ describe.skipIf(!dbReady)("security (database)", () => {
     describe("CSRF: a signed-in browser cookie alone cannot change anything", () => {
         const cases: [string, Route[]][] = [
             ["admin", writes(ADMIN_ROUTES)],
-            ["owner", writes([...OWNER_ROUTES, ...SIGNED_IN_ROUTES])],
+            ["owner", writes([...OWNER_ROUTES, ...CUSTOMER_AND_OWNER_ROUTES, ...SIGNED_IN_ROUTES])],
+            ["customer", writes(CUSTOMER_ROUTES)],
         ];
 
         it.each(cases)("refuses %s writes without the token header", async (role, routes) => {
