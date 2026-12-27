@@ -70,7 +70,9 @@
 
 /* Marketplace pages (Developer 1). The rules below apply only inside .market,
    so the Tailwind pages keep their own look. :where() adds no specificity. */
-:root {
+.market {
+  /* The colours must stay on the element that sets color-scheme: the production build
+     rewrites light-dark() for older browsers and depends on it. */
   /* All theme colours: light-dark(light theme, dark theme) */
   --page: light-dark(#faf7f1, #0b1a26);
   --card: light-dark(#fffcf7, #13283a);
@@ -91,8 +93,7 @@
   /* Header, footer and map labels are navy in both themes */
   --navy: #0d293d;
   --edge: clamp(18px, 4vw, 82px);
-}
-.market {
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -104,6 +105,12 @@
   overflow-wrap: anywhere;
   /* "light dark" follows the device until the visitor uses the theme button */
   color-scheme: light dark;
+}
+/* Marketplace parts inside the shared dashboard */
+.market.embedded {
+  display: block;
+  min-height: 0;
+  background: transparent;
 }
 [data-theme='light'] .market {
   color-scheme: light;
