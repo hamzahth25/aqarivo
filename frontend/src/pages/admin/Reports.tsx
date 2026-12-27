@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useText } from "../../api";
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
 import Loading from "../../components/common/Loading";
@@ -11,6 +12,7 @@ import { listReports, updateReport, type Report, type ReportStatus } from "../..
 import { ReviewDialog } from "./ManageProperties";
 
 export default function Reports() {
+    const text = useText();
     const [filter, setFilter] = useState<ReportStatus | "all">("all");
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<Report | null>(null);
@@ -33,7 +35,7 @@ export default function Reports() {
     }
 
     async function decide(status: "reviewing" | "resolved" | "dismissed") {
-        if (status !== "reviewing" && !note.trim()) return setError("Write a note about your decision.");
+        if (status !== "reviewing" && !note.trim()) return setError(text("Write a note about your decision."));
         setBusy(true);
         setError("");
         try {
@@ -64,7 +66,7 @@ export default function Reports() {
                         {data.data.map((r) => (
                             <tr key={r.id}>
                                 <td className="font-semibold">{r.property_title}</td>
-                                <td>{r.reason}</td>
+                                <td>{text(r.reason)}</td>
                                 <td>{r.reporter_name}</td>
                                 <td>{formatDate(r.created_at)}</td>
                                 <td><StatusBadge status={r.status} /></td>
@@ -73,20 +75,20 @@ export default function Reports() {
                         ))}
                     </DataTable>
                     <div className="mt-3 flex items-center justify-end gap-3 text-sm">
-                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                        <span>Page {page} of {pages}</span>
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>{text("Previous")}</Button>
+                        <span>{text("Page {{page}} of {{pages}}", { page, pages })}</span>
                         <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
                     </div>
                 </>
             )}
             {selected && (
-                <section className="mt-5 rounded border border-line p-5" aria-label="Report details">
+                <section className="mt-5 rounded border border-line p-5" aria-label={text("Report details")}>
                     <h2 className="font-serif text-xl font-bold">{selected.property_title}</h2>
-                    <p className="text-sm text-muted">{selected.reason}{selected.details && ` — ${selected.details}`}</p>
-                    <p className="text-sm text-muted">Reported by {selected.reporter_name} ({selected.reporter_email})</p>
+                    <p className="text-sm text-muted">{text(selected.reason)}{selected.details && ` — ${selected.details}`}</p>
+                    <p className="text-sm text-muted">{text("Reported by")}: {selected.reporter_name} ({selected.reporter_email})</p>
                     <Button className="mt-2" onClick={() => setListingId(selected.property_id)}>Open listing</Button>
                     <label className="mt-3 block text-sm font-medium">
-                        Decision note
+                        {text("Decision note")}
                         <textarea className="field mt-1" rows={2} maxLength={1000} readOnly={!isOpen} value={note} onChange={(e) => setNote(e.target.value)} />
                     </label>
                     {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}

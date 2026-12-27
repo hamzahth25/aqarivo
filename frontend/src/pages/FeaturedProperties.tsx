@@ -2,6 +2,7 @@ import { Building2, Clock, Star } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { useText } from "../api";
 import Button from "../components/common/Button";
 import EmptyState from "../components/common/EmptyState";
 import Loading from "../components/common/Loading";
@@ -18,6 +19,7 @@ const date = (value: string) => new Date(value).toLocaleDateString("en-US", { mo
 
 /** Owner: promote approved listings within the plan's featured quota. */
 export default function FeaturedProperties() {
+    const text = useText();
     const overview = useRequest(getFeaturedOverview, "featured");
     const [days, setDays] = useState(7);
     const [busy, setBusy] = useState<number | null>(null);
@@ -33,12 +35,12 @@ export default function FeaturedProperties() {
     async function run(listing: FeaturedListing, action: "feature" | "remove") {
         setError("");
         setMessage("");
-        if (action === "remove" && !window.confirm(`Stop promoting "${listing.title}"?`)) return;
+        if (action === "remove" && !window.confirm(text('Stop promoting "{{title}}"?', { title: listing.title }))) return;
         setBusy(listing.id);
         try {
             if (action === "feature") await featureListing(listing.id, chosen);
             else await unfeatureListing(listing.id);
-            setMessage(action === "feature" ? `"${listing.title}" is now featured for ${chosen} days.` : `"${listing.title}" is no longer featured.`);
+            setMessage(action === "feature" ? text('"{{title}}" is now featured for {{days}} days.', { title: listing.title, days: chosen }) : text('"{{title}}" is no longer featured.', { title: listing.title }));
             overview.reload();
         } catch (e) {
             setError(errorMessage(e));
@@ -48,10 +50,10 @@ export default function FeaturedProperties() {
     }
 
     const why = (listing: FeaturedListing) => {
-        if (listing.availability !== "available") return `A ${listing.availability} listing cannot be featured`;
-        if (!quota || quota.limit === 0) return "Your plan has no featured placements";
-        if (quota.remaining === 0) return "You have used all your featured placements";
-        if (chosen === 0) return "Your plan ends too soon to start a promotion";
+        if (listing.availability !== "available") return text("Only an available listing can be featured");
+        if (!quota || quota.limit === 0) return text("Your plan has no featured placements");
+        if (quota.remaining === 0) return text("You have used all your featured placements");
+        if (chosen === 0) return text("Your plan ends too soon to start a promotion");
         return undefined;
     };
 
@@ -65,23 +67,23 @@ export default function FeaturedProperties() {
             {quota && (
                 <>
                     <div className="mb-5 grid gap-4 sm:grid-cols-3">
-                        <StatCard icon={Star} label={`Featured used (${quota.plan.name} plan)`} value={`${quota.used} / ${quota.limit}`} />
+                        <StatCard icon={Star} label={text("Featured used ({{plan}} plan)", { plan: quota.plan.name })} value={`${quota.used} / ${quota.limit}`} />
                         <StatCard icon={Building2} label="Placements left" value={quota.remaining} />
-                        <StatCard icon={Clock} label="Longest promotion now" value={quota.max_days ? `${quota.max_days} days` : "None"} />
+                        <StatCard icon={Clock} label="Longest promotion now" value={quota.max_days ? text("{{days}} days", { days: quota.max_days }) : text("None")} />
                     </div>
 
                     {quota.limit === 0 && (
                         <Notice>
-                            Your {quota.plan.name} plan does not include featured placements.{" "}
-                            <Link to="/owner/subscription" className="font-semibold underline">See plans</Link>
+                            {text("Your {{plan}} plan does not include featured placements.", { plan: quota.plan.name })}{" "}
+                            <Link to="/owner/subscription" className="font-semibold underline">{text("See plans")}</Link>
                         </Notice>
                     )}
 
                     {quota.limit > 0 && options.length > 0 && (
                         <label className="mb-4 block max-w-48 text-sm font-medium">
-                            Promotion length
+                            {text("Promotion length")}
                             <select className="field mt-1" value={chosen} onChange={(e) => setDays(Number(e.target.value))}>
-                                {options.map((d) => <option key={d} value={d}>{d} days</option>)}
+                                {options.map((d) => <option key={d} value={d}>{text("{{days}} days", { days: d })}</option>)}
                             </select>
                         </label>
                     )}
@@ -97,8 +99,8 @@ export default function FeaturedProperties() {
                                     <td>{money(l.price, l.currency)}</td>
                                     <td>
                                         {l.is_featured && l.featured_until
-                                            ? <span className="flex items-center gap-2"><StatusBadge status="active" /> until {date(l.featured_until)}</span>
-                                            : <span className="text-muted">Not featured</span>}
+                                            ? <span className="flex items-center gap-2"><StatusBadge status="active" /> {text("until {{date}}", { date: date(l.featured_until) })}</span>
+                                            : <span className="text-muted">{text("Not featured")}</span>}
                                     </td>
                                     <td>
                                         {l.is_featured ? (
@@ -113,7 +115,7 @@ export default function FeaturedProperties() {
                         </DataTable>
                     )}
                     <p className="mt-3 text-xs text-muted">
-                        A promotion ends by itself on its end date and never runs past your subscription. Rejecting or archiving a listing also ends it.
+                        {text("A promotion ends by itself on its end date and never runs past your subscription. Rejecting or archiving a listing also ends it.")}
                     </p>
                 </>
             )}

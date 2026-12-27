@@ -2,6 +2,7 @@ import { Building2, Layers, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { useText } from "../api";
 import SubscriptionCard from "../components/business/SubscriptionCard";
 import Button from "../components/common/Button";
 import Loading from "../components/common/Loading";
@@ -20,6 +21,7 @@ const NUMBER_FIELDS = [
 
 /** Admin: create and edit plans. Plans are switched off, never deleted, because subscriptions refer to them. */
 function PlanManager() {
+    const text = useText();
     const plans = useRequest(listAllPlans, "all-plans");
     const [editing, setEditing] = useState<Plan | "new" | null>(null);
     const [message, setMessage] = useState("");
@@ -27,20 +29,20 @@ function PlanManager() {
 
     async function submit(form: HTMLFormElement) {
         const data = new FormData(form);
-        const text = (name: string) => String(data.get(name) ?? "").trim();
+        const field = (name: string) => String(data.get(name) ?? "").trim();
         const input: PlanInput = {
-            name: text("name"), nameAr: text("nameAr"), priceUsd: Number(text("priceUsd")),
-            durationDays: Number(text("durationDays")), listingLimit: Number(text("listingLimit")),
-            featuredLimit: Number(text("featuredLimit")), isActive: data.get("isActive") === "on",
+            name: field("name"), nameAr: field("nameAr"), priceUsd: Number(field("priceUsd")),
+            durationDays: Number(field("durationDays")), listingLimit: Number(field("listingLimit")),
+            featuredLimit: Number(field("featuredLimit")), isActive: data.get("isActive") === "on",
         };
         if (!input.name || !input.nameAr) return setMessage("Enter the plan name in English and Arabic.");
-        if (text("priceUsd") === "" || !(input.priceUsd >= 0)) return setMessage("Price must be 0 or more.");
+        if (field("priceUsd") === "" || !(input.priceUsd >= 0)) return setMessage("Price must be 0 or more.");
         if (!Number.isInteger(input.durationDays) || input.durationDays < 1) return setMessage("Duration must be at least 1 day.");
         if (!Number.isInteger(input.listingLimit) || input.listingLimit < 1) return setMessage("Listing limit must be at least 1.");
         if (!Number.isInteger(input.featuredLimit) || input.featuredLimit < 0) return setMessage("Featured limit cannot be negative.");
         if (input.featuredLimit > input.listingLimit) return setMessage("Featured placements cannot exceed the listing limit.");
 
-        const code = text("code").toLowerCase();
+        const code = field("code").toLowerCase();
         if (editing === "new" && !code) return setMessage("Enter a plan code, e.g. gold.");
         setSaving(true);
         try {
@@ -62,7 +64,7 @@ function PlanManager() {
 
     return (
         <>
-            <Notice>Changes apply to new purchases only. Owners keep the price and limits they bought until their plan ends.</Notice>
+            <Notice>{text("Changes apply to new purchases only. Owners keep the price and limits they bought until their plan ends.")}</Notice>
             {message && <Notice tone="error">{message}</Notice>}
             {plans.error && <Notice tone="error">{plans.error}</Notice>}
             {plans.loading && <Loading />}
@@ -73,7 +75,7 @@ function PlanManager() {
                             <td className="font-semibold">{p.name} <span className="font-normal text-muted">({p.code})</span></td>
                             <td>${p.priceUsd}</td><td>{p.durationDays}</td><td>{p.listingLimit}</td><td>{p.featuredLimit}</td>
                             <td>{p.subscriberCount ?? 0}</td>
-                            <td>{p.isActive ? "Active" : "Off"}</td>
+                            <td>{p.isActive ? text("Active") : text("Off")}</td>
                             <td><Button onClick={() => { setEditing(p); setMessage(""); }}>Edit</Button></td>
                         </tr>
                     ))}
@@ -85,20 +87,20 @@ function PlanManager() {
             {editing && (
                 <form key={current?.id ?? "new"} className="mt-4 grid max-w-3xl gap-3 rounded border border-line p-5 sm:grid-cols-2"
                     onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }}>
-                    <h2 className="font-serif text-lg font-bold sm:col-span-2">{current ? `Edit ${current.name}` : "New plan"}</h2>
-                    {!current && <label className="text-sm font-medium">Code<input name="code" className="field mt-1" placeholder="e.g. gold" /></label>}
-                    <label className="text-sm font-medium">English name<input name="name" className="field mt-1" defaultValue={values.name} /></label>
-                    <label className="text-sm font-medium">Arabic name<input name="nameAr" dir="rtl" lang="ar" className="field mt-1" defaultValue={values.nameAr} /></label>
+                    <h2 className="font-serif text-lg font-bold sm:col-span-2">{current ? text("Edit {{name}}", { name: current.name }) : text("New plan")}</h2>
+                    {!current && <label className="text-sm font-medium">{text("Code")}<input name="code" className="field mt-1" placeholder={text("e.g. gold")} /></label>}
+                    <label className="text-sm font-medium">{text("English name")}<input name="name" className="field mt-1" defaultValue={values.name} /></label>
+                    <label className="text-sm font-medium">{text("Arabic name")}<input name="nameAr" dir="rtl" lang="ar" className="field mt-1" defaultValue={values.nameAr} /></label>
                     {NUMBER_FIELDS.map(([name, label, step]) => (
                         <label key={name} className="text-sm font-medium">
-                            {label}
+                            {text(label)}
                             <input name={name} type="number" min="0" step={step} className="field mt-1" defaultValue={values[name]}
                                 disabled={current?.code === "free" && name === "priceUsd"} />
                         </label>
                     ))}
                     <label className="flex items-center gap-2 text-sm font-medium">
                         <input name="isActive" type="checkbox" defaultChecked={current ? current.isActive : true} disabled={current?.code === "free"} />
-                        Available to owners {current?.code === "free" && <span className="text-muted">(the free plan stays on)</span>}
+                        {text("Available to owners")} {current?.code === "free" && <span className="text-muted">{text("(the free plan stays on)")}</span>}
                     </label>
                     <div className="flex gap-2 sm:col-span-2">
                         <Button type="submit" variant="primary" disabled={saving}>Save</Button>
@@ -112,15 +114,16 @@ function PlanManager() {
 
 /** Owner: past payments, newest first. Shows Stripe's reference, never card details. */
 function PaymentHistory({ refreshKey }: { refreshKey: number }) {
+    const text = useText();
     const [page, setPage] = useState(1);
     const history = useRequest(() => listPayments(page), `payments-${page}-${refreshKey}`);
 
     return (
-        <section className="mt-8" aria-label="Payment history">
-            <h2 className="mb-3 font-serif text-xl font-bold">Payment history</h2>
+        <section className="mt-8" aria-label={text("Payment history")}>
+            <h2 className="mb-3 font-serif text-xl font-bold">{text("Payment history")}</h2>
             {history.error && <Notice tone="error">{history.error}</Notice>}
             {history.loading && <Loading />}
-            {history.data && history.data.rows.length === 0 && <p className="text-sm text-muted">No payments yet.</p>}
+            {history.data && history.data.rows.length === 0 && <p className="text-sm text-muted">{text("No payments yet.")}</p>}
             {history.data && history.data.rows.length > 0 && (
                 <>
                     <DataTable columns={["Date", "Plan", "Amount", "Status", "Reference"]}>
@@ -135,8 +138,8 @@ function PaymentHistory({ refreshKey }: { refreshKey: number }) {
                         ))}
                     </DataTable>
                     <div className="mt-3 flex items-center justify-end gap-3 text-sm">
-                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                        <span>Page {page} of {history.data.totalPages}</span>
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>{text("Previous")}</Button>
+                        <span>{text("Page {{page}} of {{pages}}", { page, pages: history.data.totalPages })}</span>
                         <Button disabled={page >= history.data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
                     </div>
                 </>
@@ -147,22 +150,23 @@ function PaymentHistory({ refreshKey }: { refreshKey: number }) {
 
 /** Admin: every payment on the platform, with who paid and for which plan. Never shows card data. */
 function AllPayments() {
+    const text = useText();
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState<PaymentStatus | "">("");
     const list = useRequest(() => listAllPayments(page, status), `all-payments-${page}-${status}`);
 
     return (
-        <section aria-label="All payments">
+        <section aria-label={text("All payments")}>
             <label className="mb-4 block text-sm font-medium">
-                Status
+                {text("Status")}
                 <select className="field mt-1 max-w-48" value={status} onChange={(e) => { setStatus(e.target.value as PaymentStatus | ""); setPage(1); }}>
-                    <option value="">All</option>
-                    {(Object.keys(PAYMENT_LABEL) as PaymentStatus[]).map((s) => <option key={s} value={s}>{PAYMENT_LABEL[s]}</option>)}
+                    <option value="">{text("All")}</option>
+                    {(Object.keys(PAYMENT_LABEL) as PaymentStatus[]).map((s) => <option key={s} value={s}>{text(PAYMENT_LABEL[s])}</option>)}
                 </select>
             </label>
             {list.error && <Notice tone="error">{list.error}</Notice>}
             {list.loading && !list.data && <Loading />}
-            {list.data && list.data.rows.length === 0 && <p className="text-sm text-muted">No payments found.</p>}
+            {list.data && list.data.rows.length === 0 && <p className="text-sm text-muted">{text("No payments found.")}</p>}
             {list.data && list.data.rows.length > 0 && (
                 <>
                     <DataTable columns={["Date", "Owner", "Plan", "Amount", "Status", "Reference"]}>
@@ -178,8 +182,8 @@ function AllPayments() {
                         ))}
                     </DataTable>
                     <div className="mt-3 flex items-center justify-end gap-3 text-sm">
-                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                        <span>Page {page} of {list.data.totalPages}</span>
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>{text("Previous")}</Button>
+                        <span>{text("Page {{page}} of {{pages}}", { page, pages: list.data.totalPages })}</span>
                         <Button disabled={page >= list.data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
                     </div>
                 </>
@@ -190,10 +194,11 @@ function AllPayments() {
 
 /** Admin: plans and payments in two tabs. */
 function AdminSubscriptions() {
+    const text = useText();
     const [tab, setTab] = useState<"plans" | "payments">("plans");
     return (
         <>
-            <div className="mb-5 flex gap-2" role="group" aria-label="Section">
+            <div className="mb-5 flex gap-2" role="group" aria-label={text("Section")}>
                 <Button variant={tab === "plans" ? "primary" : "outline"} aria-pressed={tab === "plans"} onClick={() => setTab("plans")}>Plans</Button>
                 <Button variant={tab === "payments" ? "primary" : "outline"} aria-pressed={tab === "payments"} onClick={() => setTab("payments")}>Payments</Button>
             </div>
@@ -204,6 +209,7 @@ function AdminSubscriptions() {
 
 /** Owner: the plans on offer, the plan in use and how much of it is used. */
 function OwnerPlans() {
+    const text = useText();
     const plans = useRequest(listPlans, "plans");
     const mine = useRequest(getMySubscription, "mine");
     const [error, setError] = useState("");
@@ -241,14 +247,14 @@ function OwnerPlans() {
         <>
             {checkout === "success" && (
                 <Notice>
-                    Payment received. Your plan updates in a few seconds. This is Stripe test mode, so no real money moved.{" "}
-                    <button type="button" className="underline" onClick={() => setParams({})}>Dismiss</button>
+                    {text("Payment received. Your plan updates in a few seconds. This is Stripe test mode, so no real money moved.")}{" "}
+                    <button type="button" className="underline" onClick={() => setParams({})}>{text("Dismiss")}</button>
                 </Notice>
             )}
             {checkout === "cancelled" && (
                 <Notice>
-                    Payment cancelled. You were not charged and your plan has not changed.{" "}
-                    <button type="button" className="underline" onClick={() => setParams({})}>Dismiss</button>
+                    {text("Payment cancelled. You were not charged and your plan has not changed.")}{" "}
+                    <button type="button" className="underline" onClick={() => setParams({})}>{text("Dismiss")}</button>
                 </Notice>
             )}
             {error && <Notice tone="error">{error}</Notice>}
@@ -268,7 +274,7 @@ function OwnerPlans() {
                         onChoose={() => void choose(plan.id)} />
                 ))}
             </div>
-            <p className="mt-3 text-xs text-muted">Payments run in Stripe test mode. Use the test card 4242 4242 4242 4242 with any future date and any CVC. No real money is charged.</p>
+            <p className="mt-3 text-xs text-muted">{text("Payments run in Stripe test mode. Use the test card 4242 4242 4242 4242 with any future date and any CVC. No real money is charged.")}</p>
             <PaymentHistory refreshKey={refreshKey} />
         </>
     );

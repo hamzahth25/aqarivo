@@ -36,6 +36,7 @@ function columnPath(x: number, y: number, w: number, h: number) {
  * plotted. The tooltip also opens from the keyboard (arrow keys), and the same numbers are in the table view.
  */
 export default function AnalyticsChart({ title, unit, data }: { title: string; unit: string; data: ChartPoint[] }) {
+    const text = useText();
     const box = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(640);
     const [active, setActive] = useState<number | null>(null);
@@ -79,10 +80,10 @@ export default function AnalyticsChart({ title, unit, data }: { title: string; u
 
     return (
         <figure className="rounded border border-line p-4">
-            <figcaption className="mb-2 text-sm font-semibold">{title}</figcaption>
+            <figcaption className="mb-2 text-sm font-semibold">{text(title)}</figcaption>
             <div ref={box} className="relative">
                 <svg width={width} height={HEIGHT} role="group" tabIndex={0} onKeyDown={onKey} onBlur={() => setActive(null)}
-                    aria-label={`${title}. ${total} ${unit} in ${data.length} days${peak >= 0 ? `, most on ${dayLong(data[peak].date)} with ${max}` : ""}. Use the left and right arrow keys to read each day.`}
+                    aria-label={`${text(title)}. ${total} ${text(unit)} in ${data.length} days${peak >= 0 ? `, most on ${dayLong(data[peak].date)} with ${max}` : ""}. Use the left and right arrow keys to read each day.`}
                     className="block max-w-full rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
                     {ticks.map((t) => (
                         <g key={t}>
@@ -112,16 +113,16 @@ export default function AnalyticsChart({ title, unit, data }: { title: string; u
                 {tip && (
                     <div role="status" className="pointer-events-none absolute z-10 -translate-x-1/2 rounded border border-line bg-surface px-3 py-2 text-xs shadow"
                         style={{ left: tipLeft, top: Math.max(0, yOf(tip.value) - 58) }}>
-                        <p className="text-sm font-semibold">{tip.value.toLocaleString("en-US")} {tip.value === 1 ? unit.replace(/s$/, "") : unit}</p>
+                        <p className="text-sm font-semibold">{tip.value.toLocaleString("en-US")} {text(tip.value === 1 ? unit.replace(/s$/, "") : unit)}</p>
                         <p className="text-muted">{dayLong(tip.date)}</p>
                     </div>
                 )}
             </div>
             <details className="mt-2 text-sm">
-                <summary className="cursor-pointer text-muted">View as table</summary>
+                <summary className="cursor-pointer text-muted">{text("View as table")}</summary>
                 <div className="mt-2 max-h-56 overflow-auto rounded border border-line">
                     <table className="w-full text-sm">
-                        <thead className="sticky top-0 bg-sand"><tr><th scope="col" className="px-3 py-1.5 text-start text-xs">Day</th><th scope="col" className="px-3 py-1.5 text-end text-xs">{unit}</th></tr></thead>
+                        <thead className="sticky top-0 bg-sand"><tr><th scope="col" className="px-3 py-1.5 text-start text-xs">{text("Day")}</th><th scope="col" className="px-3 py-1.5 text-end text-xs">{text(unit)}</th></tr></thead>
                         <tbody className="divide-y divide-line">
                             {data.map((d) => <tr key={d.date}><td className="px-3 py-1.5">{dayLong(d.date)}</td><td className="px-3 py-1.5 text-end">{d.value.toLocaleString("en-US")}</td></tr>)}
                         </tbody>
@@ -130,4 +131,5 @@ export default function AnalyticsChart({ title, unit, data }: { title: string; u
             </details>
         </figure>
     );
-}
+}import { useText } from "../../api";
+

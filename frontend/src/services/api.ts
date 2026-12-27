@@ -1,4 +1,5 @@
 import axios from "axios";
+import i18n from "i18next";
 
 /** Shared HTTP client. Sends cookies so it works with cookie-based sessions. */
 export const api = axios.create({
@@ -35,7 +36,30 @@ export interface ApiResponse<T> {
     meta?: { page: number; limit: number; total: number; total_pages?: number };
 }
 
+/** The API answers in English. Arabic pages explain the common cases themselves. */
+const ARABIC_ERRORS: Record<string, string> = {
+    ALREADY_REQUESTED: "لديك طلب معاينة مفتوح لهذا العقار.",
+    TIME_TAKEN: "توجد معاينة مؤكدة أخرى في هذا الوقت.",
+    INVALID_TRANSITION: "لم يعد من الممكن تغيير هذه المعاينة بهذه الطريقة.",
+    RECIPIENT_UNAVAILABLE: "هذا الحساب لم يعد متاحاً.",
+    SEARCH_LIMIT: "وصلت إلى الحد الأقصى لعمليات البحث المحفوظة.",
+    400: "تحقق من البيانات المدخلة.",
+    401: "يرجى التحقق من بيانات الدخول أو تسجيل الدخول من جديد.",
+    403: "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+    404: "العنصر غير موجود أو لم يعد متاحاً.",
+    409: "يتعارض هذا الطلب مع البيانات الحالية.",
+    429: "طلبات كثيرة. حاول لاحقاً.",
+};
+
+function arabicErrorMessage(error: unknown): string {
+    if (!axios.isAxiosError(error)) return "حدث خطأ ما.";
+    if (!error.response) return "تعذر الاتصال بالخادم.";
+    const { data, status } = error.response;
+    return ARABIC_ERRORS[data?.code] ?? ARABIC_ERRORS[status] ?? "حدث خطأ في الخادم. حاول مرة أخرى.";
+}
+
 export function errorMessage(error: unknown): string {
+    if (i18n.language === "ar") return arabicErrorMessage(error);
     if (axios.isAxiosError(error)) {
         const status = error.response?.status;
         const message = error.response?.data?.message;

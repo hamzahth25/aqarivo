@@ -1,6 +1,7 @@
 import { Building2, Eye, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useText } from "../../api";
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
 import Loading from "../../components/common/Loading";
@@ -13,6 +14,7 @@ import { errorMessage } from "../../services/api";
 import { useRequest } from "../../hooks/useRequest";
 
 export function ListingTable({ listings, onView }: { listings: AdminProperty[]; onView: (id: number) => void }) {
+    const text = useText();
     return (
         <DataTable columns={["Listing", "Location", "Type", "Price", "Submitted", "Status", "Actions"]}>
             {listings.map((p) => (
@@ -31,8 +33,8 @@ export function ListingTable({ listings, onView }: { listings: AdminProperty[]; 
                     <td>{formatDate(p.created_at)}</td>
                     <td><StatusBadge status={p.status} /></td>
                     <td>
-                        <Button onClick={() => onView(p.id)} aria-label={`Review ${p.title}`}>
-                            <Eye size={14} aria-hidden="true" /> View
+                        <Button onClick={() => onView(p.id)} aria-label={text("Review {{title}}", { title: p.title })}>
+                            <Eye size={14} aria-hidden="true" /> {text("View")}
                         </Button>
                     </td>
                 </tr>
@@ -42,6 +44,7 @@ export function ListingTable({ listings, onView }: { listings: AdminProperty[]; 
 }
 
 export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+    const text = useText();
     const dialog = useRef<HTMLDialogElement>(null);
     const [note, setNote] = useState("");
     const [error, setError] = useState("");
@@ -54,7 +57,7 @@ export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
 
     async function act(action: ModerationAction) {
         if ((action === "reject" || action === "archive") && !note.trim()) {
-            setError(`Write a note explaining why you ${action} this listing.`);
+            setError(text(`Write a note explaining why you ${action} this listing.`));
             return;
         }
         setBusy(true);
@@ -72,8 +75,8 @@ export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
     return (
         <dialog ref={dialog} onClose={onClose} className="m-auto w-[min(94vw,40rem)] rounded border border-line bg-ivory p-6 backdrop:bg-black/40">
             <div className="mb-3 flex items-start justify-between gap-3">
-                <h2 className="font-serif text-2xl font-bold">{p?.title ?? "Review listing"}</h2>
-                <button type="button" onClick={onClose} aria-label="Close"><X /></button>
+                <h2 className="font-serif text-2xl font-bold">{p?.title ?? text("Review listing")}</h2>
+                <button type="button" onClick={onClose} aria-label={text("Close")}><X /></button>
             </div>
             {loadError && <Notice tone="error">{loadError}</Notice>}
             {loading && <Loading />}
@@ -87,13 +90,13 @@ export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
                     <p className="text-sm text-muted">{p.address} · {p.city_en}, {p.country_en} · {Number(p.area_sqm)} m²</p>
                     <p className="mt-1 font-serif text-xl font-bold">{formatMoney(p.price, p.currency)}</p>
                     <p className="mt-2 text-sm">{p.description}</p>
-                    <p className="mt-2 text-sm text-muted">Owner: {p.owner_name} ({p.owner_email})</p>
+                    <p className="mt-2 text-sm text-muted">{text("Owner")}: {p.owner_name} ({p.owner_email})</p>
                     <p className="mt-3 flex items-center gap-2">
                         <StatusBadge status={p.status} />
                         {p.verified_at && <StatusBadge status="verified" />}
                     </p>
                     <label className="mt-4 block text-sm font-medium">
-                        Review note (required to reject or archive)
+                        {text("Review note (required to reject or archive)")}
                         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} className="field mt-1" />
                     </label>
                     {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
@@ -116,6 +119,7 @@ export function ReviewDialog({ id, onClose, onChanged }: { id: number; onClose: 
 const STATUSES: PropertyStatus[] = ["pending", "approved", "rejected", "archived"];
 
 function Moderation() {
+    const text = useText();
     const [status, setStatus] = useState<PropertyStatus>("pending");
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<number | null>(null);
@@ -136,8 +140,8 @@ function Moderation() {
                 <>
                     <ListingTable listings={data.data} onView={setSelected} />
                     <div className="mt-3 flex items-center justify-end gap-3 text-sm">
-                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-                        <span>Page {page} of {pages}</span>
+                        <Button disabled={page <= 1} onClick={() => setPage(page - 1)}>{text("Previous")}</Button>
+                        <span>{text("Page {{page}} of {{pages}}", { page, pages })}</span>
                         <Button disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
                     </div>
                 </>
@@ -191,6 +195,7 @@ const REFERENCE: Record<ReferenceKind, { title: string; fields: Field[]; columns
 const KINDS = Object.keys(REFERENCE) as ReferenceKind[];
 
 function ReferenceData() {
+    const text = useText();
     const [kind, setKind] = useState<ReferenceKind>("countries");
     const [editing, setEditing] = useState<ReferenceRow | null>(null);
     const [message, setMessage] = useState("");
@@ -212,7 +217,7 @@ function ReferenceData() {
             if (editing && f.createOnly) continue;
             const value = String(data.get(f.name) ?? "").trim();
             if (value === "" && f.optional) continue;
-            if (value === "") return setMessage(`${f.label} is required.`);
+            if (value === "") return setMessage(text("{{field}} is required.", { field: text(f.label) }));
             body[f.name] = f.name === "countryId" ? Number(value) : value;
         }
         setSaving(true);
@@ -231,7 +236,7 @@ function ReferenceData() {
     }
 
     async function remove(row: ReferenceRow) {
-        if (!window.confirm(`Delete "${row.name_en}"? This cannot be undone.`)) return;
+        if (!window.confirm(text('Delete "{{name}}"? This cannot be undone.', { name: row.name_en }))) return;
         try {
             await deleteReference(kind, row.id);
             setMessage("");
@@ -261,14 +266,14 @@ function ReferenceData() {
                 onSubmit={(e) => { e.preventDefault(); void submit(e.currentTarget); }}>
                 {config.fields.filter((f) => !(editing && f.createOnly)).map((f) => (
                     <label key={f.name} className="text-sm font-medium">
-                        {f.label}
+                        {text(f.label)}
                         {f.name === "countryId" ? (
                             <select name={f.name} className="field mt-1" defaultValue="">
-                                <option value="" disabled>Choose…</option>
+                                <option value="" disabled>{text("Choose…")}</option>
                                 {[...countries].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                             </select>
                         ) : (
-                            <input name={f.name} defaultValue={value(f)} placeholder={f.hint} className="field mt-1"
+                            <input name={f.name} defaultValue={value(f)} placeholder={f.hint && text(f.hint)} className="field mt-1"
                                 {...(f.rtl ? { dir: "rtl", lang: "ar" } : {})} />
                         )}
                     </label>
@@ -279,7 +284,7 @@ function ReferenceData() {
             {message && <Notice tone="error">{message}</Notice>}
             {rows.error && <Notice tone="error">{rows.error}</Notice>}
             {rows.loading && <Loading />}
-            {!rows.loading && rows.data && rows.data.length === 0 && <EmptyState title={`No ${config.title.toLowerCase()} yet`} />}
+            {!rows.loading && rows.data && rows.data.length === 0 && <EmptyState title={"Nothing here yet"} />}
             {!rows.loading && rows.data && rows.data.length > 0 && (
                 <DataTable columns={[...config.columns, "Actions"]}>
                     {rows.data.map((row) => {
@@ -293,7 +298,7 @@ function ReferenceData() {
                                     <div className="flex gap-2">
                                         <Button onClick={() => { setEditing(row); setMessage(""); }}>Edit</Button>
                                         <Button variant="danger" disabled={row.usage_count > 0}
-                                            title={row.usage_count > 0 ? "In use, so it cannot be deleted" : undefined}
+                                            title={row.usage_count > 0 ? text("In use, so it cannot be deleted") : undefined}
                                             onClick={() => void remove(row)}>Delete</Button>
                                     </div>
                                 </td>
@@ -307,6 +312,7 @@ function ReferenceData() {
 }
 
 export default function ManageProperties() {
+    const text = useText();
     const [tab, setTab] = useState<"listings" | "reference">("listings");
 
     return (
@@ -315,7 +321,7 @@ export default function ManageProperties() {
                 {([["listings", "Listing reviews"], ["reference", "Reference data"]] as const).map(([value, label]) => (
                     <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}
                         className={`border-b-2 pb-2 ${tab === value ? "border-gold" : "border-transparent text-muted"}`}>
-                        {label}
+                        {text(label)}
                     </button>
                 ))}
             </div>

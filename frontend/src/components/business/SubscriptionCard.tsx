@@ -1,13 +1,15 @@
 import { Check } from "lucide-react";
 
+import { useText } from "../../api";
 import type { Plan } from "../../services/subscriptionPlans-service";
 import Button from "../common/Button";
 
 export default function SubscriptionCard({ plan, current, onChoose }: { plan: Plan; current: boolean; onChoose: () => void }) {
+    const text = useText();
     const features = [
-        `Up to ${plan.listingLimit} listings`,
-        plan.featuredLimit ? `${plan.featuredLimit} featured placements` : "Basic listing exposure",
-        plan.priceUsd ? "Priority support" : "Standard support",
+        text("Up to {{count}} listings", { count: plan.listingLimit }),
+        plan.featuredLimit ? text("{{count}} featured placements", { count: plan.featuredLimit }) : text("Basic listing exposure"),
+        plan.priceUsd ? text("Priority support") : text("Standard support"),
     ];
 
     return (
@@ -16,7 +18,7 @@ export default function SubscriptionCard({ plan, current, onChoose }: { plan: Pl
             <p className="mt-1 min-h-10 text-sm text-muted">{plan.description}</p>
             <p className="mt-4 border-b border-line pb-4">
                 <span className="font-serif text-3xl font-bold">${plan.priceUsd}</span>
-                <span className="text-sm text-muted"> / month</span>
+                <span className="text-sm text-muted"> {text("/ month")}</span>
             </p>
             <ul className="my-5 flex-1 space-y-2 text-sm">
                 {features.map((feature) => (
@@ -27,7 +29,7 @@ export default function SubscriptionCard({ plan, current, onChoose }: { plan: Pl
                 ))}
             </ul>
             <Button variant={plan.priceUsd ? "primary" : "outline"} disabled={current || !plan.priceUsd} onClick={onChoose} className="w-full py-2">
-                {current ? "Current plan" : plan.priceUsd ? `Choose ${plan.name}` : "Included without payment"}
+                {current ? "Current plan" : plan.priceUsd ? text("Choose {{name}}", { name: plan.name }) : "Included without payment"}
             </Button>
         </article>
     );
