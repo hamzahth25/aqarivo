@@ -8,7 +8,7 @@
 |---|---|
 | Accounts | Register as customer or property owner, sign in and out, profile, password change, avatar upload |
 | Security | HttpOnly cookie sessions, CSRF tokens, role and ownership checks, login rate limit |
-| Administration | Dashboard and statistics, user suspension, listing moderation and verification, reports, countries/cities/property types/amenities (API), plans, payments |
+| Administration | Dashboard and statistics, user suspension, listing moderation and verification, reports, countries, cities, property types and amenities, plans, payments |
 | Owners | Subscription plans with listing limits, Stripe **test-mode** checkout, featured listings, view analytics |
 | Tools | Mortgage and investment calculators |
 | App | Installable (PWA) with offline page, light and dark theme, phone to desktop layouts |
@@ -87,7 +87,7 @@ npm run build     # in backend/ and in frontend/
 - [ ] `git checkout dev && git pull`; database, backend and frontend running
 - [ ] Owner, customer and admin accounts ready; demo analytics data loaded
 - [ ] Stripe keys set and `stripe listen --forward-to localhost:5000/api/v1/payments/webhook` running (or say payments are not configured)
-- [ ] Restart the backend to clear the login limit (5 sign-ins per 15 minutes)
+- [ ] Sign in to each account once beforehand (5 wrong passwords lock sign-in for 15 minutes; restarting the backend clears it)
 
 **Show, in this order**
 - [ ] Register and sign in; edit the profile

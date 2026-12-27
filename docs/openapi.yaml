@@ -83,7 +83,7 @@ paths:
       tags:
         - "Auth"
       summary: "Sign in; sets the accessToken and csrfToken cookies"
-      description: "No sign-in needed. Limited to 5 attempts per 15 minutes per address."
+      description: "No sign-in needed. Limited to 5 failed attempts per 15 minutes per address."
       security: []
       requestBody:
         required: true
