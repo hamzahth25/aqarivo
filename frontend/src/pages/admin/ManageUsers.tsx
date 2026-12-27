@@ -62,7 +62,9 @@ export default function ManageUsers() {
                                 <td>{formatDate(user.created_at)}</td>
                                 <td><StatusBadge status={user.status} /></td>
                                 <td>
-                                    {user.role !== "admin" && (
+                                    {user.role === "admin" ? (
+                                        <span className="text-xs text-muted" title="Admin accounts cannot be suspended">Protected</span>
+                                    ) : (
                                         <Button variant={user.status === "active" ? "danger" : "outline"} onClick={() => toggle(user)}>
                                             {user.status === "active" ? "Suspend" : "Activate"}
                                         </Button>
