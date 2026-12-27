@@ -15,10 +15,17 @@ import Register from "../pages/Register";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../context/useAuth";
 import Profile from "../pages/Profile";
+import CustomerHome from "../pages/account/CustomerHome";
+import Messages from "../pages/account/Messages";
+import Notifications from "../pages/account/Notifications";
+import SavedProperties from "../pages/account/SavedProperties";
+import SavedSearches from "../pages/account/SavedSearches";
+import Viewings from "../pages/account/Viewings";
 import MarketLayout from "../MarketLayout";
 import Owner from "../Owner";
 import { Home } from "../Home";
 import { Explore } from "../Explore";
+import { Compare } from "../Compare";
 import { Details } from "../Details";
 import { OwnerListings } from "../OwnerListings";
 import { PropertyEditor } from "../PropertyEditor";
@@ -41,10 +48,10 @@ function DashboardRedirect() {
         return <Navigate to="/login" replace />;
     }
     if (user?.role === "owner") {
-        return <Navigate to="/owner/subscription" replace />;
+        return <Navigate to="/owner" replace />;
     }
     if (user?.role === "customer") {
-        return <Navigate to="/calculators/investment" replace />;
+        return <Navigate to="/account" replace />;
     }
     return <Navigate to="/admin" replace />;
 }
@@ -58,6 +65,7 @@ export default function AppRoutes() {
                 <Route path="/" element={<Home />} />
                 <Route path="/properties" element={<Explore />} />
                 <Route path="/properties/:id" element={<PropertyDetails />} />
+                <Route path="/compare" element={<Compare />} />
             </Route>
 
             <Route path="/dashboard" element={<DashboardRedirect />} />
@@ -66,6 +74,19 @@ export default function AppRoutes() {
 
             <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<Profile />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={["customer"]} />}>
+                <Route path="/account" element={<CustomerHome />} />
+                <Route path="/account/saved" element={<SavedProperties />} />
+                <Route path="/account/searches" element={<SavedSearches />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={["customer", "owner"]} />}>
+                <Route path="/account/viewings" element={<Viewings />} />
+                <Route path="/account/messages" element={<Messages />} />
+                <Route path="/account/messages/:id" element={<Messages />} />
+                <Route path="/account/notifications" element={<Notifications />} />
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>

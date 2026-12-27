@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
-import { useDocumentLocale, useLocale } from './api'
+import { Bell, Menu, X } from 'lucide-react'
+import { useLocale } from './api'
+import { useCompare } from './compareList'
+import { useMember } from './context/member-context'
 import { useAuth } from './context/useAuth'
 import { ThemeToggle } from './ThemeToggle'
 import './App.css'
@@ -43,6 +45,7 @@ export function LocaleControls() {
 function AccountLinks() {
   const { t } = useLocale()
   const { user, isAuthenticated, logout } = useAuth()
+  const { unread } = useMember()
   const navigate = useNavigate()
   if (!isAuthenticated) {
     return (
@@ -60,15 +63,14 @@ function AccountLinks() {
   }
   return (
     <>
-      {user?.role === 'owner' ? (
-        <Link className="outline" to="/owner">
-          {t('My Listings', 'عقاراتي')}
-        </Link>
-      ) : (
-        <Link className="outline" to="/dashboard">
-          {t('Dashboard', 'لوحة التحكم')}
+      {user?.role !== 'admin' && (
+        <Link to="/account/notifications" aria-label={t('Notifications', 'الإشعارات')}>
+          <Bell /> {unread.notifications > 0 && <span className="unread">{unread.notifications}</span>}
         </Link>
       )}
+      <Link className="outline" to="/dashboard">
+        {t('Dashboard', 'لوحة التحكم')}
+      </Link>
       <button className="plain" onClick={() => void signOut()}>
         {t('Sign out', 'تسجيل الخروج')}
       </button>
@@ -79,9 +81,9 @@ function AccountLinks() {
 // Public marketplace pages: home, search, map and property details
 export default function MarketLayout() {
   const { t } = useLocale()
+  const { ids } = useCompare()
   const [menuKey, setMenuKey] = useState<string>()
   const location = useLocation()
-  useDocumentLocale()
   const open = menuKey === location.key
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -99,6 +101,11 @@ export default function MarketLayout() {
           <Link to="/properties">{t('Explore Properties', 'استكشف العقارات')}</Link>
           <Link to="/properties?view=map">{t('Map', 'الخريطة')}</Link>
           <Link to="/properties?view=smart">{t('Smart Search', 'البحث الذكي')}</Link>
+          {ids.length > 0 && (
+            <Link to="/compare">
+              {t('Compare', 'المقارنة')} <span className="unread">{ids.length}</span>
+            </Link>
+          )}
         </nav>
         <div className="row">
           <LocaleControls />
@@ -119,6 +126,8 @@ export default function MarketLayout() {
       <footer>
         <Brand />
         <Link to="/properties">{t('Explore Properties', 'استكشف العقارات')}</Link>
+        <Link to="/calculators/mortgage">{t('Mortgage calculator', 'حاسبة الرهن العقاري')}</Link>
+        <Link to="/calculators/investment">{t('Investment calculator', 'حاسبة الاستثمار')}</Link>
         <Link to="/owner">{t('Owner dashboard', 'لوحة المالك')}</Link>
       </footer>
     </div>

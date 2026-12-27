@@ -18,6 +18,8 @@ const room = (userId: number) => `user:${userId}`;
 export function attachRealtime(server: HttpServer) {
     io = new Server(server, {
         serveClient: false,
+        // Browsers always name the website in a WebSocket request, but not in same-site polling requests
+        transports: ["websocket"],
         // Cookies are sent from any website, so only our own frontend may connect
         allowRequest: (req, callback) => callback(null, req.headers.origin === env.FRONTEND_ORIGIN),
         cors: { origin: env.FRONTEND_ORIGIN, credentials: true },

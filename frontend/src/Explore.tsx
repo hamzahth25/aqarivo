@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import { Filters } from './Filters'
 import { ListingCard } from './ListingCard'
 import { Pager } from './Pager'
+import { SaveSearch } from './SaveSearch'
 import { SmartSearchStatus } from './SmartSearchStatus'
 import { Notice } from './shared'
 import { useApi, useLocale, type Card } from './api'
@@ -85,6 +86,7 @@ export function Explore() {
         <>
           <div className="between toolbar">
             <span>{pagination && pagination.total + ' ' + t('properties', 'عقارات')}</span>
+            {!isSmart && <SaveSearch params={params} key={params.toString()} />}
             <label>
               {t('Sort by', 'الترتيب')}
               <select

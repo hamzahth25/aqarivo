@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext'
+import { MemberProvider } from './context/MemberProvider'
 import './index.css'
 
 // Makes the app installable and shows offline.html without a connection. It stores no API or account data.
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <MemberProvider>
+          <App />
+        </MemberProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

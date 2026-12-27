@@ -3,12 +3,22 @@ import axios, { type AxiosRequestConfig } from 'axios'
 import i18n from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import { api } from './services/api'
+import { ARABIC } from './utils/arabic'
 
 void i18n.use(initReactI18next).init({
   lng: localStorage.getItem('i18nextLng') === 'ar' ? 'ar' : 'en',
   fallbackLng: 'en',
-  resources: { en: {}, ar: {} },
+  resources: { en: {}, ar: { translation: ARABIC } },
+  // The keys are English sentences, and React already makes text safe to show
+  keySeparator: false,
+  nsSeparator: false,
+  interpolation: { escapeValue: false },
 })
+
+// Translates a text that has an entry in utils/arabic.ts
+export function useText() {
+  return useTranslation().t
+}
 
 export function useLocale() {
   const { i18n } = useTranslation()

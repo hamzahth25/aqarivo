@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import { Gallery } from './Gallery'
 import { PropertyFacts } from './ListingCard'
+import { PropertyContact } from './PropertyContact'
+import { SaveButtons } from './SaveButtons'
 import { PriceHistory } from './PriceHistory'
 import { VirtualTour } from './VirtualTour'
 import { Notice } from './shared'
@@ -74,12 +76,14 @@ export function Details() {
                   {t(property.country_name_en, property.country_name_ar)}
                 </p>
                 <h2>{money(property)}</h2>
+                <SaveButtons id={property.id} />
                 <PropertyFacts item={property} />
                 <p className="description" dir="auto">
                   {property.description}
                 </p>
                 <p>{property.amenities.map(name).join(' · ')}</p>
                 <OwnerInfo owner={property.owner} />
+                <PropertyContact id={property.id} />
                 {property.latitude != null && (
                   <Link className="outline" to={'/properties?view=map&city_id=' + property.city_id}>
                     {t('Explore city map', 'استكشف خريطة المدينة')}
