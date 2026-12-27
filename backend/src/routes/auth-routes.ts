@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { loginRateLimiter } from "../middlewares/login-rate-limit";
 
 // Import authentication middleware
 import { authenticate } from "../middlewares/auth";
@@ -37,10 +38,10 @@ router.post(
 // Login an existing user
 router.post(
     "/login",
+    loginRateLimiter,
     validate(loginSchema),
     loginController
 );
-
 // Get the currently authenticated user
 router.get(
     "/me",

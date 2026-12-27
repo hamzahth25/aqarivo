@@ -1,8 +1,9 @@
 import cookieParser from "cookie-parser";
 import express from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
+import { env } from "../src/config/env";
 import { csrfProtection } from "../src/middlewares/csrf-protection";
 import { generateCsrfToken } from "../src/utils/csrf";
 
@@ -16,6 +17,11 @@ app.post("/logout", csrfProtection, (_req, res) => {
 });
 
 describe("csrfProtection", () => {
+    // The diagnostics field is only sent in development
+    beforeAll(() => {
+        env.NODE_ENV = "development";
+    });
+
     it("reports both cookies and the header missing when none are sent", async () => {
         const response = await request(app).post("/logout");
 
@@ -71,6 +77,15 @@ describe("csrfProtection", () => {
 
         expect(response.status).toBe(403);
         expect(response.body.code).toBe("CSRF_TOKEN_MISMATCH");
+    });
+
+    it("does not send diagnostics outside development", async () => {
+        env.NODE_ENV = "production";
+        const response = await request(app).post("/logout");
+        env.NODE_ENV = "development";
+
+        expect(response.status).toBe(403);
+        expect(response.body.diagnostics).toBeUndefined();
     });
 
     it("accepts a valid CSRF cookie, header, and access cookie", async () => {

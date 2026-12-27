@@ -7,27 +7,25 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@stripe/react-stripe-js": "^8.0.1",
-    "@stripe/stripe-js": "^10.5.1",
+    "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.22.0",
     "i18next": "^27.2.13",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.93.0",
+    "pannellum": "^2.5.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
-    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.3",
-    "socket.io-client": "^4.8.4"
+    "socket.io-client": "^4.8.4",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.15",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

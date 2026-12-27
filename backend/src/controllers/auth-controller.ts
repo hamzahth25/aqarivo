@@ -6,10 +6,29 @@ import { env } from "../config/env";
 import { generateCsrfToken } from "../utils/csrf";
 import { pool } from "../config/database";
 
-const TOKEN_COOKIE_MAX_AGE = env.JWT_EXPIRES_IN ? parseInt(env.JWT_EXPIRES_IN, 10) : 15 * 60 * 1000; // Default to 15 minutes if not set
+function jwtDurationToMilliseconds(duration: string): number {
+    const match = /^(\d+)(ms|s|m|h|d)$/.exec(duration.trim());
+    if (!match) {
+        return 15 * 60 * 1000;
+    }
+
+    const value = Number(match[1]);
+    const unit = match[2];
+    const multipliers: Record<string, number> = {
+        ms: 1,
+        s: 1000,
+        m: 60 * 1000,
+        h: 60 * 60 * 1000,
+        d: 24 * 60 * 60 * 1000,
+    };
+    return value * multipliers[unit];
+}
+
+const TOKEN_COOKIE_MAX_AGE = jwtDurationToMilliseconds(env.JWT_EXPIRES_IN);
 const TOKEN_COOKIE_OPTIONS = {
+    path: "/",
     secure: env.NODE_ENV === "production",
-    sameSite: "none" as const,
+    sameSite: env.NODE_ENV === "production" ? "none" as const : "lax" as const,
 };
 
 const ACCESS_TOKEN_COOKIE_OPTIONS = {
@@ -71,7 +90,6 @@ export const loginController = async (
 
         // Keep the JWT HttpOnly; JavaScript only needs access to the CSRF token.
         res.cookie("accessToken", result.accessToken, ACCESS_TOKEN_COOKIE_OPTIONS);
-        console.log("Set-Cookie queued:", res.getHeader("Set-Cookie"));
         const csrfToken = generateCsrfToken(result.accessToken);
         res.cookie("csrfToken", csrfToken, CSRF_COOKIE_OPTIONS);
 
@@ -131,7 +149,8 @@ export const meController = async (
 
         // Fetch the latest user information from the database
         const result = await pool.query(
-            `SELECT id, full_name, email, role, status, created_at
+            `SELECT id, full_name, email, phone, avatar_url, business_name,
+                    role, status, created_at, updated_at
              FROM users
              WHERE id = $1`,
             [req.user.id]

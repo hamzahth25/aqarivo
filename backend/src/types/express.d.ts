@@ -1,14 +1,13 @@
-
-
-export {};
+import type { AuthUser } from "../middlewares/auth";
 
 declare global {
+    // eslint-disable-next-line @typescript-eslint/no-namespace
     namespace Express {
         interface Request {
-            user?: {
-                id: number;
-                role: "customer" | "owner" | "admin";
-            };
+            /** Set by the `authenticate` middleware. */
+            user?: AuthUser;
         }
     }
 }
+
+export {};

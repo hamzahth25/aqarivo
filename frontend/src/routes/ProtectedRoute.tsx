@@ -1,23 +1,34 @@
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
+import type { UserRole } from "../services/auth-service";
 
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+export default function ProtectedRoute({
+    allowedRoles,
+}: {
+    allowedRoles?: UserRole[];
+}) {
+    const { isAuthenticated, loading, user } = useAuth();
+    const location = useLocation();
 
-// Protect routes from unauthenticated users
-const ProtectedRoute = () => {
-    const { isAuthenticated, loading } = useAuth();
-
-    // Wait until authentication check is complete
     if (loading) {
-        return <p>Loading...</p>;
+        return <div className="grid min-h-screen place-items-center">Loading...</div>;
     }
 
-    // Redirect unauthenticated users to login
     if (!isAuthenticated) {
-        return <Navigate to="/login" replace />;
+        return <Navigate to="/login" replace state={{ from: location.pathname }} />;
     }
 
-    // Allow authenticated users to access the route
-    return <Outlet />;
-};
+    if (
+        allowedRoles
+        && (
+            !user
+            || user.status !== "active"
+            || !["customer", "owner", "admin"].includes(user.role)
+            || !allowedRoles.includes(user.role)
+        )
+    ) {
+        return <Navigate to="/" replace />;
+    }
 
-export default ProtectedRoute;
+    return <Outlet />;
+}
