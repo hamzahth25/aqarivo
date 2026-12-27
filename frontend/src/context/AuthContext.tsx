@@ -1,68 +1,91 @@
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
+import { AuthContext } from "./auth-context";
+import {
+    getCurrentUser,
+    login as loginService,
+    logout as logoutService,
+    register as registerService,
+    type AuthUser,
+    type RegisterInput,
+} from "../services/auth-service";
 
-import {createContext,useContext,useEffect,useState,type ReactNode,} from "react";
-import {login as loginService,logout as logoutService,getCurrentUser,} from "../services/auth-service";
-    
-
-// Define the authenticated user structure
-interface User {
-    id: number;
-    full_name: string;
-    email: string;
-    role: "customer" | "owner" | "admin";
-    status: "active" | "suspended";
+function isValidActiveUser(user: AuthUser | null): user is AuthUser {
+    return user !== null
+        && user.status === "active"
+        && ["customer", "owner", "admin"].includes(user.role);
 }
 
-// Define the context structure
-interface AuthContextType {
-    user: User | null;
-    loading: boolean;
-    isAuthenticated: boolean;
-    login: (email: string, password: string) => Promise<void>;
-    logout: () => Promise<void>;
-}
-
-// Create the authentication context
-const AuthContext = createContext<AuthContextType | undefined>(
-    undefined
-);
-
-// AuthProvider component
-export const AuthProvider = ({
-    children,
-}: {
-    children: ReactNode;
-}) => {
-    const [user, setUser] = useState<User | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
+    const restorationRef = useRef<Promise<AuthUser | null> | null>(null);
+    const operationRef = useRef(0);
 
-    // Check if a user is already logged in
     useEffect(() => {
-        const checkAuth = async () => {
-            try {
-                const response = await getCurrentUser();
-                setUser(response.data);
-            } catch {
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
-        };
+        let cancelled = false;
 
-        checkAuth();
+        restorationRef.current ??= getCurrentUser()
+            .then((currentUser) => isValidActiveUser(currentUser) ? currentUser : null)
+            .catch(() => null);
+
+        void restorationRef.current.then((currentUser) => {
+            if (cancelled) return;
+            if (operationRef.current === 0) setUser(currentUser);
+            setLoading(false);
+        });
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
-    // Login function
     const login = async (email: string, password: string) => {
-        const response = await loginService({ email, password });
-        const userData = response.data as User;
-
-        setUser(userData);
+        const operation = ++operationRef.current;
+        try {
+            const authenticatedUser = await loginService(email, password);
+            if (operation === operationRef.current) {
+                const activeUser: AuthUser = {
+                    ...authenticatedUser,
+                    status: "active",
+                };
+                setUser(isValidActiveUser(activeUser) ? activeUser : null);
+            }
+        } catch (error) {
+            if (operation === operationRef.current) setUser(null);
+            throw error;
+        }
     };
 
-    // Logout function
+    const register = async (input: RegisterInput) => {
+        const operation = ++operationRef.current;
+        await registerService(input);
+        if (operation === operationRef.current) setUser(null);
+    };
+
     const logout = async () => {
-        await logoutService();
-        setUser(null);
+        const operation = ++operationRef.current;
+        try {
+            await logoutService();
+        } finally {
+            if (operation === operationRef.current) setUser(null);
+        }
+    };
+
+    const refreshUser = async () => {
+        const operation = ++operationRef.current;
+        try {
+            const currentUser = await getCurrentUser();
+            if (operation === operationRef.current) {
+                setUser(isValidActiveUser(currentUser) ? currentUser : null);
+            }
+        } catch {
+            if (operation === operationRef.current) setUser(null);
+        }
     };
 
     return (
@@ -70,25 +93,14 @@ export const AuthProvider = ({
             value={{
                 user,
                 loading,
-                isAuthenticated: user !== null,
+                isAuthenticated: isValidActiveUser(user),
                 login,
+                register,
                 logout,
+                refreshUser,
             }}
         >
             {children}
         </AuthContext.Provider>
     );
-};
-
-// Custom hook to access authentication context
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-
-    if (!context) {
-        throw new Error(
-            "useAuth must be used inside AuthProvider"
-        );
-    }
-
-    return context;
-};
+}

@@ -1,8 +1,7 @@
+import { useDocumentLocale } from './api'
+import AppRoutes from './routes/AppRoutes'
 
-import AppRoutes from "./routes/AppRoutes";
-
-function App() {
-    return <AppRoutes />;
+export default function App() {
+  useDocumentLocale()
+  return <AppRoutes />
 }
-
-export default App;
